@@ -71,10 +71,18 @@ const astroConfig = defineConfig({
 });
 
 const scriptsConfig = defineConfig({
-  files: ["scripts/**/*.mjs"],
+  files: ["scripts/**/*.mjs", ".codex/hooks/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
   languageOptions: {
-    globals: { console: true, process: true, fetch: true, Request: true, AbortSignal: true, URLSearchParams: true },
+    globals: {
+      console: true,
+      process: true,
+      fetch: true,
+      Request: true,
+      AbortSignal: true,
+      URL: true,
+      URLSearchParams: true,
+    },
   },
   rules: { "no-console": "off" },
 });
