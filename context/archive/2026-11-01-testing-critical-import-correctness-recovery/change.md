@@ -1,10 +1,10 @@
 ---
 change_id: testing-critical-import-correctness-recovery
 title: Krytyczna poprawność importu i recovery
-status: implemented
+status: archived
 created: 2026-11-01
-updated: 2026-11-23
-archived_at: null
+updated: 2026-11-28
+archived_at: 2026-11-28T14:01:53Z
 ---
 
 ## Notes
