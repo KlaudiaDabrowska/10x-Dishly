@@ -1,10 +1,10 @@
 ---
 change_id: diagnose-token-accounting-mismatch
 title: Diagnose PDF token accounting mismatch
-status: implemented
+status: archived
 created: 2026-11-22
-updated: 2026-11-22
-archived_at: null
+updated: 2026-11-28
+archived_at: 2026-11-28T14:01:21Z
 ---
 
 ## Notes
