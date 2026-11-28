@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-11-23
+> Last updated: 2026-11-28
 
 ## 1. Strategy
 
@@ -35,7 +35,7 @@ Zakres hot-spotów: `src/`, `scripts/`, `workers/pdf-consumer/`, `supabase/migra
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | #1     | Braki, pomieszane warianty i każda uzgodniona różnica semantyczna względem zatwierdzonego goldenu blokują poprawny zapis i pełny sukces; zaakceptowany wynik przechodzi zapis oraz read-back.                                 | Komplet wymaganych pól i strukturalnie poprawny kandydat oznaczają poprawność ekstrakcji.                              | Niezależny oracle z jawnym zakresem pól blokujących, granica walidacji oraz most do persystencji produktu i read-back.                                                | exact offline golden + DB/HTTP integration + selective product acceptance | Oracle skopiowany z implementacji albo różnice semantyczne jedynie raportowane.                   |
 | #2     | Utracona odpowiedź, recovery klienta i równoległe operacje dają jeden trwały wynik bez duplikatów ani częściowych zapisów.                                                                                                    | Każdy błąd można bezpiecznie ponowić albo końcowe 200 dowodzi wykonania dokładnie raz.                                 | Rozdzielenie status recovery od ograniczonego retry providera, idempotency, transakcje i konkurencyjna finalizacja produktu.                                          | client contract + DB integration + narrow HTTP integration                | Mockowanie wnętrza zamiast granicy trwałości albo automatyczne retry wszystkich błędów providera. |
-| #3     | Dla istniejących odczytów przepisów oraz operacji importu i decyzji cudzy i nieistniejący identyfikator dają nierozróżnialną odmowę, nie mutują danych i niczego nie ujawniają; recipe edit/delete wchodzą dopiero w Phase 3. | Zalogowanie oznacza autoryzację zasobu albo obecne `import-id-conflict` jest bezpiecznym oracle.                       | Sesja, RLS, owner check, brak mutacji po odmowie i nieujawniająca translacja konfliktu create import.                                                                 | DB/API integration + smoke                                                | Testowanie tylko ukrycia elementu w UI albo utrwalenie rozróżniającego 409 jako oczekiwania.      |
+| #3     | Dla odczytów i edycji przepisów oraz operacji importu i decyzji cudzy i nieistniejący identyfikator dają nierozróżnialną odmowę, nie mutują danych i niczego nie ujawniają; delete pozostaje do ochrony w Phase 3. | Zalogowanie oznacza autoryzację zasobu albo obecne `import-id-conflict` jest bezpiecznym oracle.                       | Sesja, RLS, owner check, brak mutacji po odmowie i nieujawniająca translacja konfliktu create import.                                                                 | DB/API integration + smoke                                                | Testowanie tylko ukrycia elementu w UI albo utrwalenie rozróżniającego 409 jako oczekiwania.      |
 | #4     | Logi, publiczne błędy i statusy operacyjne, publiczne/statyczne bundle oraz odpowiedzi nieuprawnione nie zawierają treści PDF, sekretów ani prywatnych payloadów; treść właściciela w jego prywatnym UI jest dozwolona.       | Backend-only automatycznie wyklucza wyciek albo każda treść widoczna we frontendzie jest wyciekiem.                    | Exact allowlisty logów, błędów, statusów i odpowiedzi, granice konfiguracji oraz planted canaries w produkcyjnym `dist/client`.                                       | contract + static check                                                   | Snapshot z zanonimizowanym sekretem albo zakaz legalnej treści w owner-authorized UI.             |
 | #5     | Reprezentatywny PDF przechodzi aktualny kanał produktowy do potwierdzonego zapisu w limicie, a awaria nie udaje sukcesu.                                                                                                      | Historyczny sukces kanału ewaluacyjnego lub zielone testy niższych warstw dowodzą działania bieżącej ścieżki produktu. | Aktualny przepływ import API, provider, zatwierdzony golden, stan committed, read-back, brak pending, liczba zapisów, limit czasu oraz rekord rewizji i konfiguracji. | selective product acceptance + manual smoke                               | Pełna macierz przeglądarek albo kosztowny live model na każdy PR bez nowego sygnału.              |
 | #6     | Odmiany pasują, zamienniki nie, a oba filtry działają jako AND.                                                                                                                                                               | Normalizacja może bezpiecznie rozszerzać znaczenie.                                                                    | Reguły językowe, dane i kontrakt filtrowania.                                                                                                                         | unit + integration                                                        | Oracle przepisany z algorytmu.                                                                    |
@@ -125,9 +125,9 @@ niższej granicy:
 Zakaz wycieku nie obejmuje legalnej treści widocznej uwierzytelnionemu właścicielowi
 w jego prywatnym UI; takie odpowiedzi nadal muszą być owner-scoped i mieć
 `Cache-Control: private, no-store`. Obejmuje logi, publiczne błędy i statusy,
-statyczny bundle oraz odpowiedzi dla nieuprawnionego użytkownika. Recipe
-edit/delete pozostają poza tym rolloutem i wchodzą dopiero w §3 Phase 3, gdy te
-powierzchnie istnieją.
+statyczny bundle oraz odpowiedzi dla nieuprawnionego użytkownika. Rollout Phase 2
+nie obejmował recipe edit/delete. Bieżącą ochronę edycji opisuje §6.3, a delete
+pozostaje do uzupełnienia w §3 Phase 3 po wdrożeniu S-07.
 
 ### 6.3 Test filtrowania lub mutacji przepisu
 
@@ -181,7 +181,7 @@ smoke, a skan pełnych logów nie znalazł zasianych prywatnych sentinelów.
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-11-23
+- Strategy (§1–§5) last reviewed: 2026-11-28
 - Stack versions last verified: 2026-10-28
 - AI-native tool references last verified: 2026-10-28
 
