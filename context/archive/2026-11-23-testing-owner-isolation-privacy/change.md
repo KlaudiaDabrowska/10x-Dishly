@@ -1,10 +1,10 @@
 ---
 change_id: testing-owner-isolation-privacy
 title: Izolacja właścicieli i prywatność
-status: implemented
+status: archived
 created: 2026-11-23
-updated: 2026-11-23
-archived_at: null
+updated: 2026-11-28
+archived_at: 2026-11-28T14:02:10Z
 ---
 
 ## Notes
