@@ -49,7 +49,7 @@ Każdy wiersz otwiera osobną zmianę. Statusy są stanem odczytywanym przez orc
 | 1   | Krytyczna poprawność importu i recovery | Udowodnić uczciwy zapis, odporność na retry i pełny przepływ.                              | #1, #2, #5            | contract + DB integration + selective acceptance | complete    | testing-critical-import-correctness-recovery |
 | 2   | Izolacja właścicieli i prywatność       | Zablokować IDOR na istniejących powierzchniach oraz wycieki poza prywatnym UI właściciela. | #3, #4                | DB/API integration + security contract + smoke   | complete    | testing-owner-isolation-privacy              |
 | 3   | Filtrowanie i mutacje kolekcji          | Chronić filtrowanie oraz operacje edit/delete.                                             | #3, #6                | unit + integration + critical-flow e2e           | complete    | —                                            |
-| 4   | Selektywna ocena AI i bramki jakości    | Wykrywać semantyczne błędy ekstrakcji i utrwalić minimalne bramki.                         | #1, #5, cross-cutting | AI-native review + acceptance gates              | not started | —                                            |
+| 4   | Selektywna ocena AI i bramki jakości    | Wykrywać semantyczne błędy ekstrakcji i utrwalić minimalne bramki.                         | #1, #5, cross-cutting | AI-native review + acceptance gates              | implementing | —                                           |
 
 ## 4. Stack
 
@@ -169,7 +169,24 @@ Przed każdym wydaniem uruchom selektywny gate produktu na czystych, disposable 
 
 ### 6.5 Selektywna ocena wyniku AI
 
-TBD — see §3 Phase 4 for semantic extraction review and when not to use it.
+Przy zmianie modelu, promptu, batchowania lub normalizacji wpływającej na
+treść ekstrakcji porównaj wynik z zatwierdzonym wzorcem (`golden`). Zacznij
+od istniejących lokalnych artefaktów. `npm run pdf:extract-review -- --replay <katalog-próby>`
+odtwarza diagnostykę, a `npm run pdf:acceptance -- --run <katalog-próby>`
+stosuje reguły akceptacji. Sprawdź z dokumentem źródłowym wskazane różnice
+w składnikach, ilościach, wariantach i kolejności kroków. Zapisz identyfikator
+próby, rewizję, konfigurację i kody rozbieżności. Surowe wyniki, PDF-y i
+wzorce przechowuj lokalnie.
+
+Ocena semantyczna służy do diagnozy i przygotowania nowych przypadków testowych.
+O wydaniu decyduje bramka produktu z §6.4, która porównuje zapisany wynik z
+zatwierdzonym wzorcem. Nowa płatna próba wymaga osobnej zgody kosztowej i
+uzasadnienia, którego nie da się sprawdzić na zapisanych wynikach.
+
+Na każdym PR `validate` uruchamia hermetyczne `npm run test:pdf`.
+Test bramki sprawdza, że odczyt zapisanego przepisu przechodzi przy zmianie
+formatowania, a błędna ilość, zamienione warianty, zmieniony krok i brak
+kontynuacji blokują wydanie nawet po prawidłowym zapisie i rozliczeniu.
 
 ### 6.6 Per-rollout-phase notes
 
