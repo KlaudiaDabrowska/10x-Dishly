@@ -25,7 +25,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npm run preview:worker -- --host 127.0.0.1 --port ${port}${envFile}`,
+    command: `npm run build && npm run prepare:smoke-worker && npm run preview:worker -- --host 127.0.0.1 --port ${port}${envFile}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
