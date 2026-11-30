@@ -48,7 +48,7 @@ Każdy wiersz otwiera osobną zmianę. Statusy są stanem odczytywanym przez orc
 | --- | --------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------- | ------------------------------------------------ | ----------- | -------------------------------------------- |
 | 1   | Krytyczna poprawność importu i recovery | Udowodnić uczciwy zapis, odporność na retry i pełny przepływ.                              | #1, #2, #5            | contract + DB integration + selective acceptance | complete    | testing-critical-import-correctness-recovery |
 | 2   | Izolacja właścicieli i prywatność       | Zablokować IDOR na istniejących powierzchniach oraz wycieki poza prywatnym UI właściciela. | #3, #4                | DB/API integration + security contract + smoke   | complete    | testing-owner-isolation-privacy              |
-| 3   | Filtrowanie i mutacje kolekcji          | Chronić filtrowanie oraz operacje edit/delete.                                             | #3, #6                | unit + integration + critical-flow e2e           | not started | —                                            |
+| 3   | Filtrowanie i mutacje kolekcji          | Chronić filtrowanie oraz operacje edit/delete.                                             | #3, #6                | unit + integration + critical-flow e2e           | implementing | —                                           |
 | 4   | Selektywna ocena AI i bramki jakości    | Wykrywać semantyczne błędy ekstrakcji i utrwalić minimalne bramki.                         | #1, #5, cross-cutting | AI-native review + acceptance gates              | not started | —                                            |
 
 ## 4. Stack
@@ -160,6 +160,8 @@ spod starego filtra i pojawia się pod nowym. `delete-saved-recipe.spec.ts`
 potwierdza, że po usunięciu przepis znika z wyników, inny pasujący przepis
 pozostaje, a stary adres szczegółów zwraca 404. Zadanie CI `smoke` uruchamia
 zestaw z lokalnym Supabase oraz podglądem zbudowanego Workera.
+Faza 3 ma zielone wyniki lokalne. Zamknięcie fazy wymaga pierwszego zielonego
+przebiegu zadania `smoke` z Playwrightem w GitHub Actions.
 
 ### 6.4 Test krytycznego przepływu
 
