@@ -1,9 +1,10 @@
 ---
 change_id: delete-saved-recipe
 title: Delete saved recipe
-status: implemented
+status: archived
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30T10:36:23Z
 ---
 
 ## Scope
