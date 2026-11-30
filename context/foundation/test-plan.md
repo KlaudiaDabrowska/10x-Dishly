@@ -49,7 +49,7 @@ Każdy wiersz otwiera osobną zmianę. Statusy są stanem odczytywanym przez orc
 | 1   | Krytyczna poprawność importu i recovery | Udowodnić uczciwy zapis, odporność na retry i pełny przepływ.                              | #1, #2, #5            | contract + DB integration + selective acceptance | complete    | testing-critical-import-correctness-recovery |
 | 2   | Izolacja właścicieli i prywatność       | Zablokować IDOR na istniejących powierzchniach oraz wycieki poza prywatnym UI właściciela. | #3, #4                | DB/API integration + security contract + smoke   | complete    | testing-owner-isolation-privacy              |
 | 3   | Filtrowanie i mutacje kolekcji          | Chronić filtrowanie oraz operacje edit/delete.                                             | #3, #6                | unit + integration + critical-flow e2e           | complete    | —                                            |
-| 4   | Selektywna ocena AI i bramki jakości    | Wykrywać semantyczne błędy ekstrakcji i utrwalić minimalne bramki.                         | #1, #5, cross-cutting | AI-native review + acceptance gates              | implementing | —                                           |
+| 4   | Selektywna ocena AI i bramki jakości    | Wykrywać semantyczne błędy ekstrakcji i utrwalić minimalne bramki.                         | #1, #5, cross-cutting | AI-native review + acceptance gates              | complete    | [testing-selective-ai-evaluation-quality-gates](../archive/2026-11-30-testing-selective-ai-evaluation-quality-gates/) |
 
 ## 4. Stack
 
@@ -189,6 +189,10 @@ formatowania, a błędna ilość, zamienione warianty, zmieniony krok i brak
 kontynuacji blokują wydanie nawet po prawidłowym zapisie i rozliczeniu.
 
 ### 6.6 Per-rollout-phase notes
+
+Rollout Phase 4 jest `complete`. Test hermetyczny przeszedł w `validate` po
+dodaniu do istniejącego `npm run test:pdf`. Wynik CI i zakres sprawdzeń opisuje
+[wpis archiwalny](../archive/2026-11-30-testing-selective-ai-evaluation-quality-gates/change.md).
 
 Rollout Phase 1 rozdziela sygnał na: exact golden (`scripts/pdf-acceptance*.mjs`), hermetyczne recovery klienta, realne race DB, deterministyczny most HTTP oraz płatny release gate (`scripts/pdf-product-acceptance*.mjs`). Tanie warstwy działają w CI; prywatne fixture i płatny provider pozostają wyłącznie w kontrolowanym środowisku lokalnym.
 
