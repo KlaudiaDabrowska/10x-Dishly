@@ -13,6 +13,7 @@ import { createSupabaseRecipeReadPort } from "@/lib/recipes/supabase-read";
 import { createClient } from "@/lib/supabase";
 
 const { user } = Astro.locals;
+const deleted = Astro.url.searchParams.get("deleted") === "1";
 const importAvailable = productImportAvailable();
 const hasImportParameter = Astro.url.searchParams.has("import");
 const importId = dashboardImportId(Astro.url.search);
@@ -50,6 +51,11 @@ if (result.status === "error") Astro.response.status = 500;
           : "Twoje przepisy"
     }
   >
+    {deleted && (
+      <Alert slot="feedback" className="mt-8">
+        <AlertDescription>Przepis został usunięty z kolekcji.</AlertDescription>
+      </Alert>
+    )}
     {hasImportParameter && <ImportOutcomeBanner slot="feedback" importId={importId} client:load />}
     {result.status === "ok" && (
       <div class="grid gap-8">
@@ -100,3 +106,9 @@ if (result.status === "error") Astro.response.status = 500;
     )}
   </DashboardView>
 </Layout>
+
+{deleted && <script is:inline>
+  const url = new URL(window.location.href);
+  url.searchParams.delete("deleted");
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+</script>}
