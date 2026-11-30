@@ -126,8 +126,7 @@ Zakaz wycieku nie obejmuje legalnej treści widocznej uwierzytelnionemu właści
 w jego prywatnym UI; takie odpowiedzi nadal muszą być owner-scoped i mieć
 `Cache-Control: private, no-store`. Obejmuje logi, publiczne błędy i statusy,
 statyczny bundle oraz odpowiedzi dla nieuprawnionego użytkownika. Rollout Phase 2
-nie obejmował recipe edit/delete. Bieżącą ochronę edycji opisuje §6.3, a delete
-pozostaje do uzupełnienia w §3 Phase 3 po wdrożeniu S-07.
+nie obejmował recipe edit/delete. Pokrycie edycji i usuwania opisuje §6.3.
 
 ### 6.3 Test filtrowania lub mutacji przepisu
 
@@ -151,8 +150,16 @@ z optimistic concurrency, realnymi constraintami i owner scope. W tym samym
 teście DB po zmianie `ingredient_groups` stary filtr musi zwrócić pusty wynik, a
 nowy — edytowany przepis; built-Worker smoke powtarza tę sekwencję przez
 uwierzytelniony PATCH i dashboard. To jest bramka integracyjna S-05/S-06, której
-nie wolno zastąpić samym read-backiem JSON. Delete pozostaje do uzupełnienia po
-wdrożeniu S-07.
+nie wolno zastąpić samym read-backiem JSON. Usuwanie ma pokrycie kontraktu API i
+integracji z bazą w istniejących zestawach.
+
+Zestaw Chromium uzupełnia te warstwy trzema przepływami przez UI. `seed.spec.ts`
+sprawdza koniunkcję filtrów i dopasowanie polskiej odmiany składnika.
+`edit-saved-recipe.spec.ts` zapisuje zmianę składnika i sprawdza, że przepis znika
+spod starego filtra i pojawia się pod nowym. `delete-saved-recipe.spec.ts`
+potwierdza, że po usunięciu przepis znika z wyników, inny pasujący przepis
+pozostaje, a stary adres szczegółów zwraca 404. Zadanie CI `smoke` uruchamia
+zestaw z lokalnym Supabase oraz podglądem zbudowanego Workera.
 
 ### 6.4 Test krytycznego przepływu
 
