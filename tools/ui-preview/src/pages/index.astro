@@ -1,4 +1,6 @@
 ---
+import Topbar from "@/components/Topbar.astro";
+import ImportRecipesLink from "@/components/dashboard/ImportRecipesLink.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import ImportOutcomeFeedback from "@/components/dashboard/ImportOutcomeFeedback";
 import ComponentPreview from "../components/ComponentPreview";
@@ -49,7 +51,9 @@ import "../styles/preview.css";
     </div>
     <div data-dashboard-preview>
       <div data-dashboard-variant="available">
-        <DashboardView email="bardzo.dlugi.adres.email.uzytkownika@przykladowa-domena.example" importAvailable={true}>
+        <Topbar signedIn email="bardzo.dlugi.adres.email.uzytkownika@przykladowa-domena.example" />
+        <DashboardView>
+          <ImportRecipesLink slot="actions" />
           <div slot="feedback" data-feedback-variant="pending">
             <ImportOutcomeFeedback state="pending" />
           </div>
@@ -62,10 +66,7 @@ import "../styles/preview.css";
         </DashboardView>
       </div>
       <div data-dashboard-variant="unavailable">
-        <DashboardView
-          email="bardzo.dlugi.adres.email.uzytkownika@przykladowa-domena.example"
-          importAvailable={false}
-        />
+        <DashboardView />
       </div>
     </div>
   </body>

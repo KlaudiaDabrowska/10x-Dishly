@@ -59,8 +59,10 @@ test("deleting a saved recipe removes it from the owner's filtered collection an
     // Find the target in the collection and confirm deletion on its detail page.
     await page.goto("/dashboard");
     const applyFilter = async () => {
+      await page.getByRole("button", { name: "Filtry", exact: true }).click();
       await page.getByLabel("Składnik", { exact: true }).fill(ingredient);
       await page.getByRole("button", { name: "Filtruj", exact: true }).click();
+      await page.getByRole("button", { name: "Filtry", description: "Filtry są aktywne", exact: true }).click();
       await expect(page.getByRole("link", { name: "Wyczyść filtry", exact: true })).toBeVisible();
     };
     const removed = page.getByRole("link", { name: removedTitle, exact: true });
@@ -69,12 +71,24 @@ test("deleting a saved recipe removes it from the owner's filtered collection an
     await expect(kept).toBeVisible();
     await removed.click();
     await expect(page.getByRole("heading", { name: removedTitle, exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Ścieżka nawigacji" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Edytuj przepis", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Importuj przepisy z PDF" })).toHaveCount(0);
     const detailUrl = page.url();
     const deleteButton = page.getByRole("button", { name: "Usuń przepis", exact: true });
     await expect(deleteButton).toBeEnabled();
-    page.once("dialog", (dialog) => dialog.accept());
     await deleteButton.click();
-    await expect(page.getByText("Przepis został usunięty z kolekcji.", { exact: true })).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "Usunąć przepis z kolekcji?" });
+    await expect(dialog.getByRole("button", { name: "Anuluj" })).toBeFocused();
+    await dialog.getByRole("button", { name: "Anuluj" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(deleteButton).toBeFocused();
+    await deleteButton.click();
+    await dialog.getByRole("button", { name: "Usuń przepis", exact: true }).click();
+    const toast = page.getByText("Przepis został usunięty z kolekcji.", { exact: true });
+    await expect(toast).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(toast).toBeHidden({ timeout: 8000 });
 
     // Reapply the filter after reload and revisit the previously accessible detail.
     await page.reload();

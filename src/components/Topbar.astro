@@ -1,33 +1,71 @@
 ---
-const { user } = Astro.locals;
+import { ChevronDown, UserRound } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  signedIn?: boolean;
+  email?: string;
+}
+
+const { signedIn = false, email } = Astro.props;
 ---
 
-<div class="mb-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">
-  {user ? (
-    <>
-      <span class="text-blue-100/70">{user.email}</span>
-      <div class="flex items-center gap-3">
-        <a href="/dashboard" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Your recipes
-        </a>
-        <form method="POST" action="/api/auth/signout">
-          <button type="submit" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-            Sign out
-          </button>
-        </form>
-      </div>
-    </>
-  ) : (
-    <>
-      <span class="text-blue-100/70">Not signed in</span>
-      <div class="flex gap-3">
-        <a href="/auth/signin" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Sign in
-        </a>
-        <a href="/auth/signup" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
-          Sign up
-        </a>
-      </div>
-    </>
-  )}
-</div>
+<header class="relative z-10 border-b bg-card text-card-foreground">
+  <nav aria-label="Nawigacja główna" class="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3">
+    <a
+      href={signedIn ? "/dashboard" : "/"}
+      class:list={cn(buttonVariants({ variant: "ghost" }), "px-2 text-lg font-bold text-primary")}
+    >
+      Dishly
+    </a>
+    {signedIn ? (
+      <details class="relative" data-account-menu>
+        <summary class:list={[buttonVariants({ variant: "ghost" }), "cursor-pointer select-none"]}>
+          <span
+            class="grid size-8 place-items-center rounded-full bg-secondary text-secondary-foreground"
+            aria-hidden="true"
+          >
+            {email ? email.charAt(0).toLocaleUpperCase("pl") : <UserRound />}
+          </span>
+          <ChevronDown aria-hidden="true" />
+          <span class="sr-only">Menu konta</span>
+        </summary>
+        <div class="absolute end-0 top-full mt-2 w-64 rounded-xl border bg-popover p-2 text-popover-foreground shadow-surface">
+          <p class="border-b px-3 py-2 text-sm text-muted-foreground">
+            Zalogowano jako
+            <strong class="block wrap-anywhere text-foreground">{email ?? "Użytkownik Dishly"}</strong>
+          </p>
+          <a href="/dashboard" class:list={cn(buttonVariants({ variant: "ghost" }), "mt-1 w-full justify-start")}>
+            Twoje przepisy
+          </a>
+          <form method="POST" action="/api/auth/signout">
+            <button type="submit" class:list={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>
+              Wyloguj się
+            </button>
+          </form>
+        </div>
+      </details>
+    ) : (
+      <a href="/auth/signin" class:list={buttonVariants({ variant: "outline" })}>
+        Zaloguj się
+      </a>
+    )}
+  </nav>
+</header>
+
+<script>
+  const closeOutside = (event: Event) => {
+    const menu = document.querySelector<HTMLDetailsElement>("[data-account-menu][open]");
+    if (menu && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+  };
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !(event.target instanceof Element)) return;
+    const menu = event.target.closest<HTMLDetailsElement>("[data-account-menu][open]");
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  });
+</script>

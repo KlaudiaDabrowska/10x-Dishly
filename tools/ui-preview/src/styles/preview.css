@@ -1,5 +1,6 @@
 @import "../../../../src/styles/global.css";
 
+@source "../../../../src/components/Topbar.astro";
 @source "../../../../src/components/dashboard";
 @source "../../../../src/components/pdf-processing";
 @source "../../../../src/components/recipes";

@@ -1,0 +1,30 @@
+---
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+
+interface Props {
+  current: string;
+}
+
+const { current } = Astro.props;
+---
+
+<nav aria-label="Ścieżka nawigacji" class="mb-4 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+  <a
+    href="/dashboard"
+    aria-label="Wróć do swoich przepisów"
+    class:list={[buttonVariants({ variant: "ghost", size: "icon" }), "text-primary hover:text-primary"]}
+  >
+    <ArrowLeft className="size-7" strokeWidth={3} aria-hidden="true" />
+  </a>
+  <a
+    href="/dashboard"
+    class="flex min-h-11 shrink-0 items-center rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    Twoje przepisy
+  </a>
+  <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+  <span aria-current="page" class="truncate">
+    {current}
+  </span>
+</nav>

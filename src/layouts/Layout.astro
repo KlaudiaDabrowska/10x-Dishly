@@ -1,14 +1,16 @@
 ---
 import "../styles/global.css";
+import Topbar from "@/components/Topbar.astro";
 import Banner from "@/components/Banner.astro";
 import { missingConfigs } from "@/lib/config-status";
 
 interface Props {
   title?: string;
   lang?: string;
+  showTopbar?: boolean;
 }
 
-const { title = "10x Astro Starter", lang = "en" } = Astro.props;
+const { title = "10x Astro Starter", lang = "en", showTopbar = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -34,6 +36,9 @@ const { title = "10x Astro Starter", lang = "en" } = Astro.props;
         )}
       </Banner>
     ))}
+    {(showTopbar || Astro.locals.user) && (
+      <Topbar signedIn={Boolean(Astro.locals.user)} email={Astro.locals.user?.email} />
+    )}
     <slot />
   </body>
 </html>

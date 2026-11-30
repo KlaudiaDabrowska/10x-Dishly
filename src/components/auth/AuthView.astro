@@ -1,0 +1,34 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import Layout from "@/layouts/Layout.astro";
+
+interface Props {
+  flow: "signin" | "signup";
+}
+
+const signingIn = Astro.props.flow === "signin";
+const title = signingIn ? "Zaloguj się" : "Załóż konto";
+---
+
+<Layout title={`${title} | Dishly`} lang="pl" showTopbar>
+  <main class="px-4 py-8 sm:px-6 sm:py-12">
+    <Card className="mx-auto max-w-md">
+      <CardHeader>
+        <h1 class="text-3xl font-bold tracking-tight">{title}</h1>
+      </CardHeader>
+      <CardContent>
+        <slot />
+      </CardContent>
+      <CardFooter className="flex flex-wrap justify-center gap-x-1 border-t pt-2 text-sm text-muted-foreground">
+        <p>{signingIn ? "Nie masz jeszcze konta?" : "Masz już konto?"}</p>
+        <a
+          href={signingIn ? "/auth/signup" : "/auth/signin"}
+          class:list={[buttonVariants({ variant: "link" }), "px-2"]}
+        >
+          {signingIn ? "Załóż konto" : "Zaloguj się"}
+        </a>
+      </CardFooter>
+    </Card>
+  </main>
+</Layout>

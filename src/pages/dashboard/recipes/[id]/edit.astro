@@ -4,15 +4,12 @@ import RecipeEditForm from "@/components/recipes/RecipeEditForm";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import Layout from "@/layouts/Layout.astro";
-import { productImportAvailable } from "@/lib/pdf-validation";
 import { readRecipeDetail } from "@/lib/recipes/read";
 import { createSupabaseRecipeReadPort } from "@/lib/recipes/supabase-read";
 import { dependencyCode, logDiagnostic } from "@/lib/diagnostics";
 import { createClient } from "@/lib/supabase";
 
-const { user } = Astro.locals;
 const id = Astro.params.id ?? "";
-const importAvailable = productImportAvailable();
 const supabase = createClient(Astro.request.headers, Astro.cookies);
 const result = supabase
   ? await readRecipeDetail(createSupabaseRecipeReadPort(supabase), id)
@@ -45,7 +42,7 @@ const shellTitle =
 ---
 
 <Layout title={pageTitle} lang="pl">
-  <DashboardView email={user?.email} {importAvailable} title={shellTitle}>
+  <DashboardView title={shellTitle}>
     {result.status === "ok" && <RecipeEditForm recipe={result.recipe} client:load />}
     {result.status === "not-found" && (
       <Alert>

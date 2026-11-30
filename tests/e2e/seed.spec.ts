@@ -64,10 +64,13 @@ test("recipe filters require both the selected category and the ingredient", asy
     const recipeLink = (title: string) => page.getByRole("link", { name: title, exact: true });
     for (const recipe of recipes) await expect(recipeLink(recipe.title)).toBeVisible();
 
+    await expect(page.getByLabel("Składnik", { exact: true })).toBeHidden();
+    await page.getByRole("button", { name: "Filtry", exact: true }).click();
     await page.getByLabel("Kategoria", { exact: true }).selectOption({ label: "Obiad" });
     await page.getByLabel("Składnik", { exact: true }).fill("pomidor");
     await page.getByRole("button", { name: "Filtruj", exact: true }).click();
 
+    await page.getByRole("button", { name: "Filtry", description: "Filtry są aktywne", exact: true }).click();
     await expect(page.getByRole("link", { name: "Wyczyść filtry", exact: true })).toBeVisible();
     await expect(recipeLink(matching)).toBeVisible();
     await expect(recipeLink(categoryOnly)).toHaveCount(0);

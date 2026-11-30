@@ -1,5 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import SuccessToast from "@/components/dashboard/SuccessToast.astro";
+import ImportRecipesLink from "@/components/dashboard/ImportRecipesLink.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import ImportOutcomeBanner from "@/components/pdf-processing/ImportOutcomeBanner";
 import RecipeList from "@/components/recipes/RecipeList.astro";
@@ -13,7 +15,6 @@ import { createSupabaseRecipeReadPort } from "@/lib/recipes/supabase-read";
 import { dependencyCode, logDiagnostic } from "@/lib/diagnostics";
 import { createClient } from "@/lib/supabase";
 
-const { user } = Astro.locals;
 const deleted = Astro.url.searchParams.get("deleted") === "1";
 const importAvailable = productImportAvailable();
 const hasImportParameter = Astro.url.searchParams.has("import");
@@ -50,8 +51,6 @@ if (result.status === "error") {
 
 <Layout title="Twoje przepisy | Dishly" lang="pl">
   <DashboardView
-    email={user?.email}
-    {importAvailable}
     title={
       result.status === "invalid-page"
         ? "Strona kolekcji niedostępna"
@@ -60,15 +59,11 @@ if (result.status === "error") {
           : "Twoje przepisy"
     }
   >
-    {deleted && (
-      <Alert slot="feedback" className="mt-8">
-        <AlertDescription>Przepis został usunięty z kolekcji.</AlertDescription>
-      </Alert>
-    )}
+    {deleted && <SuccessToast slot="feedback" message="Przepis został usunięty z kolekcji." queryKey="deleted" />}
     {hasImportParameter && <ImportOutcomeBanner slot="feedback" importId={importId} client:load />}
     {result.status === "ok" && (
       <div class="grid gap-8">
-        <RecipeFilters filters={result.filters} />
+        <RecipeFilters filters={result.filters}>{importAvailable && <ImportRecipesLink />}</RecipeFilters>
         <RecipeList
           recipes={result.recipes}
           page={result.page}
@@ -77,6 +72,7 @@ if (result.status === "error") {
         />
       </div>
     )}
+    {result.status !== "ok" && importAvailable && <ImportRecipesLink slot="actions" />}
     {result.status === "invalid-page" && (
       <Alert>
         <AlertTitle className="line-clamp-none">Nie znaleziono tej strony kolekcji</AlertTitle>
@@ -115,9 +111,3 @@ if (result.status === "error") {
     )}
   </DashboardView>
 </Layout>
-
-{deleted && <script is:inline>
-  const url = new URL(window.location.href);
-  url.searchParams.delete("deleted");
-  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-</script>}

@@ -10,8 +10,8 @@ setup("sign in through the app and save the session", async ({ page }) => {
   }
 
   await page.goto("/auth/signin");
-  const emailField = page.getByLabel("Email", { exact: true });
-  const passwordField = page.getByLabel("Password", { exact: true });
+  const emailField = page.getByLabel("Adres e-mail", { exact: true });
+  const passwordField = page.getByLabel("Hasło", { exact: true });
 
   // The sign-in island can reset controlled inputs while it hydrates.
   await expect(async () => {
@@ -19,7 +19,7 @@ setup("sign in through the app and save the session", async ({ page }) => {
     await emailField.fill(username);
     await passwordField.clear();
     await passwordField.fill(password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
     await page.waitForURL("**/dashboard", { timeout: 5_000 });
   }).toPass({ timeout: 15_000 });
 
