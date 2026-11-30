@@ -1,6 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import SuccessToast from "@/components/dashboard/SuccessToast.astro";
+import ImportRecipesLink from "@/components/dashboard/ImportRecipesLink.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import ImportOutcomeBanner from "@/components/pdf-processing/ImportOutcomeBanner";
 import RecipeList from "@/components/recipes/RecipeList.astro";
@@ -62,13 +63,7 @@ if (result.status === "error") {
     {hasImportParameter && <ImportOutcomeBanner slot="feedback" importId={importId} client:load />}
     {result.status === "ok" && (
       <div class="grid gap-8">
-        <RecipeFilters filters={result.filters}>
-          {importAvailable && (
-            <a href="/dashboard/import" class:list={[buttonVariants(), "w-full sm:w-auto"]}>
-              Importuj przepisy z PDF
-            </a>
-          )}
-        </RecipeFilters>
+        <RecipeFilters filters={result.filters}>{importAvailable && <ImportRecipesLink />}</RecipeFilters>
         <RecipeList
           recipes={result.recipes}
           page={result.page}
@@ -77,11 +72,7 @@ if (result.status === "error") {
         />
       </div>
     )}
-    {result.status !== "ok" && importAvailable && (
-      <a slot="actions" href="/dashboard/import" class:list={buttonVariants()}>
-        Importuj przepisy z PDF
-      </a>
-    )}
+    {result.status !== "ok" && importAvailable && <ImportRecipesLink slot="actions" />}
     {result.status === "invalid-page" && (
       <Alert>
         <AlertTitle className="line-clamp-none">Nie znaleziono tej strony kolekcji</AlertTitle>

@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-const inputBase =
-  "w-full rounded-lg bg-white/10 border px-3 py-2 pl-10 text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-colors";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface FormFieldProps {
   id: string;
@@ -13,6 +11,7 @@ interface FormFieldProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  autoComplete: string;
   error?: string;
   hint?: ReactNode;
   icon: ReactNode;
@@ -27,19 +26,23 @@ export function FormField({
   value,
   onChange,
   placeholder,
+  autoComplete,
   error,
   hint,
   icon,
   endContent,
 }: FormFieldProps) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm text-blue-100/80">
-        {label}
-      </label>
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
       <div className="relative">
-        <span className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/40">{icon}</span>
-        <input
+        <span
+          className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+        <Input
           id={id}
           name={name ?? id}
           type={type}
@@ -48,20 +51,24 @@ export function FormField({
             onChange(e.target.value);
           }}
           placeholder={placeholder}
-          className={cn(
-            inputBase,
-            error ? "border-red-400/60 focus:ring-red-400" : "border-white/20 focus:ring-purple-400",
-          )}
+          autoComplete={autoComplete}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? `${id}-description` : undefined}
+          className={endContent ? "ps-10 pe-12" : "ps-10"}
         />
         {endContent}
       </div>
       {error ? (
-        <p className="mt-1 flex items-center gap-1 text-xs text-red-300">
-          <CircleAlert className="size-3" />
+        <p id={`${id}-description`} className="text-destructive flex items-center gap-1 text-sm" role="alert">
+          <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : (
-        hint
+        hint && (
+          <p id={`${id}-description`} className="text-muted-foreground text-sm">
+            {hint}
+          </p>
+        )
       )}
     </div>
   );

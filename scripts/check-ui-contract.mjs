@@ -1,6 +1,17 @@
 import { readFile } from "node:fs/promises";
 
 const files = [
+  "src/pages/auth/signin.astro",
+  "src/pages/auth/signup.astro",
+  "src/components/auth/AuthView.astro",
+  "src/components/auth/FormField.tsx",
+  "src/components/auth/PasswordToggle.tsx",
+  "src/components/auth/ServerError.tsx",
+  "src/components/auth/SignInForm.tsx",
+  "src/components/auth/SignUpForm.tsx",
+  "src/components/auth/SubmitButton.tsx",
+  "src/components/dashboard/ImportRecipesLink.astro",
+  "src/components/dashboard/RecipeBreadcrumb.astro",
   "src/pages/index.astro",
   "src/components/Topbar.astro",
   "src/components/dashboard/SuccessToast.astro",

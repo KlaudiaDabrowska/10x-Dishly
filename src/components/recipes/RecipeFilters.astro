@@ -16,19 +16,26 @@ const hasActiveFilters = filters.category !== null || filters.ingredient !== nul
 ---
 
 <div data-recipe-filters class="space-y-4">
-  <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+  <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
     <slot />
     <button
       type="button"
       aria-controls={panelId}
+      aria-describedby={hasActiveFilters ? `${panelId}-active` : undefined}
       aria-expanded="false"
       data-filter-toggle
       hidden
-      class:list={[buttonVariants({ variant: "outline" }), "w-full sm:w-auto"]}
+      class:list={[buttonVariants({ variant: "outline" }), "relative w-full sm:w-auto"]}
     >
       <SlidersHorizontal aria-hidden="true" />
-      {hasActiveFilters ? "Filtry (aktywne)" : "Filtry"}
+      Filtry
+      {hasActiveFilters && <span aria-hidden="true" class="absolute end-1 top-1 size-2 rounded-full bg-primary" />}
     </button>
+    {hasActiveFilters && (
+      <span id={`${panelId}-active`} class="sr-only">
+        Filtry są aktywne
+      </span>
+    )}
   </div>
   <div id={panelId} data-filter-panel hidden>
     <Card>

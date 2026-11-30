@@ -59,10 +59,10 @@ test("deleting a saved recipe removes it from the owner's filtered collection an
     // Find the target in the collection and confirm deletion on its detail page.
     await page.goto("/dashboard");
     const applyFilter = async () => {
-      await page.getByRole("button", { name: /^Filtry/ }).click();
+      await page.getByRole("button", { name: "Filtry", exact: true }).click();
       await page.getByLabel("Składnik", { exact: true }).fill(ingredient);
       await page.getByRole("button", { name: "Filtruj", exact: true }).click();
-      await page.getByRole("button", { name: "Filtry (aktywne)", exact: true }).click();
+      await page.getByRole("button", { name: "Filtry", description: "Filtry są aktywne", exact: true }).click();
       await expect(page.getByRole("link", { name: "Wyczyść filtry", exact: true })).toBeVisible();
     };
     const removed = page.getByRole("link", { name: removedTitle, exact: true });

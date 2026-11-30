@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import RecipeBreadcrumb from "@/components/dashboard/RecipeBreadcrumb.astro";
 import SuccessToast from "@/components/dashboard/SuccessToast.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import RecipeDetail from "@/components/recipes/RecipeDetail.astro";
@@ -46,26 +46,7 @@ const edited = result.status === "ok" && Astro.url.searchParams.get("edited") ==
 
 <Layout title={pageTitle} lang="pl">
   <DashboardView title={shellTitle}>
-    <nav
-      slot="navigation"
-      aria-label="Ścieżka nawigacji"
-      class="mb-4 flex min-w-0 items-center gap-2 text-sm text-muted-foreground"
-    >
-      <a
-        href="/dashboard"
-        aria-label="Wróć do swoich przepisów"
-        class:list={buttonVariants({ variant: "outline", size: "icon" })}
-      >
-        <ArrowLeft aria-hidden="true" />
-      </a>
-      <a href="/dashboard" class="rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-        Twoje przepisy
-      </a>
-      <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-      <span aria-current="page" class="truncate">
-        {shellTitle}
-      </span>
-    </nav>
+    <RecipeBreadcrumb slot="navigation" current={shellTitle} />
     {result.status === "ok" && (
       <a slot="actions" href={`/dashboard/recipes/${result.recipe.id}/edit`} class:list={buttonVariants()}>
         Edytuj przepis

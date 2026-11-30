@@ -1,5 +1,7 @@
 ---
 import Topbar from "@/components/Topbar.astro";
+import RecipeBreadcrumb from "@/components/dashboard/RecipeBreadcrumb.astro";
+import ImportRecipesLink from "@/components/dashboard/ImportRecipesLink.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import RecipeDetail from "@/components/recipes/RecipeDetail.astro";
 import RecipeFilters from "@/components/recipes/RecipeFilters.astro";
@@ -102,9 +104,7 @@ const incompleteRecipe: RecipeDetailModel = {
       <DashboardView>
         <div class="grid gap-8">
           <RecipeFilters {filters}>
-            <a href="/dashboard/import" class:list={buttonVariants()}>
-              Importuj przepisy z PDF
-            </a>
+            <ImportRecipesLink />
           </RecipeFilters>
           <RecipeList recipes={results} page={1} totalPages={results.length > 0 ? 1 : 0} {filters} />
         </div>
@@ -134,6 +134,7 @@ const incompleteRecipe: RecipeDetailModel = {
 
   <div data-recipe-variant="detail">
     <DashboardView title={completeRecipe.title ?? "Przepis bez tytułu"}>
+      <RecipeBreadcrumb slot="navigation" current={completeRecipe.title ?? "Przepis bez tytułu"} />
       <RecipeDetail recipe={completeRecipe} />
     </DashboardView>
   </div>
