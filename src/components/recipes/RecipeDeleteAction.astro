@@ -1,0 +1,48 @@
+---
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
+
+const { recipeId } = Astro.props as { recipeId: string };
+---
+
+<div class="flex flex-col items-start gap-3" data-recipe-delete={recipeId}>
+  <button type="button" class:list={buttonVariants({ variant: "destructive" })} disabled>
+    Usuń przepis
+  </button>
+  <Alert variant="destructive" hidden>
+    <AlertDescription>
+      Nie udało się usunąć przepisu. Odśwież stronę, aby sprawdzić, czy przepis nadal jest dostępny.
+    </AlertDescription>
+  </Alert>
+</div>
+
+<script>
+  for (const action of document.querySelectorAll<HTMLElement>("[data-recipe-delete]")) {
+    const button = action.querySelector("button");
+    const error = action.querySelector<HTMLElement>('[role="alert"]');
+    const recipeId = action.dataset.recipeDelete;
+    if (!button || !error || !recipeId) continue;
+    button.disabled = false;
+
+    button.addEventListener("click", async () => {
+      if (!window.confirm("Czy na pewno chcesz usunąć ten przepis z kolekcji?")) return;
+      button.disabled = true;
+      button.textContent = "Usuwanie…";
+      error.hidden = true;
+      try {
+        const response = await fetch(`/api/recipes/${recipeId}`, { method: "DELETE" });
+        if (response.status === 204) {
+          window.location.replace("/dashboard?deleted=1");
+          return;
+        }
+      } catch {
+        // A network failure may occur after the server committed the change.
+      }
+      error.hidden = false;
+      button.textContent = "Usuń przepis";
+      button.disabled = false;
+      button.focus({ preventScroll: true });
+      action.scrollIntoView({ block: "nearest" });
+    });
+  }
+</script>

@@ -51,7 +51,7 @@ Here, "north star" means the smallest complete flow whose delivery demonstrates 
 | S-04 | browse-and-read-recipes       | The user can browse their own saved recipes and open their titles, ingredients, instructions and available source metadata: PDF filename and page number.                                                                                         | S-02, S-08    | FR-001, FR-006, FR-007, US-02; Non-Functional Requirements — privacy and responsiveness                         | done        |
 | S-05 | find-meal-from-pdf            | After import, the user can find a meal by category, one ingredient or both together and open a matching recipe to cook from.                                                                                                                      | S-03, S-04    | FR-006, FR-007, US-02; Non-Functional Requirements — filtering and responsiveness                               | done        |
 | S-06 | edit-saved-recipe             | The user can correct the title, ingredients and instructions of their own saved recipe, including one kept despite incompleteness, and read the saved corrections.                                                                                | S-04          | FR-008, US-03; Access Control                                                                                   | done        |
-| S-07 | delete-saved-recipe           | The user can delete their own saved recipe; it disappears from the collection, read access and filtering results.                                                                                                                                 | S-04          | FR-009, US-04; Access Control                                                                                   | proposed    |
+| S-07 | delete-saved-recipe           | The user can delete their own saved recipe; it disappears from the collection, read access and filtering results.                                                                                                                                 | S-04          | FR-009, US-04; Access Control                                                                                   | in-progress |
 
 ## Baseline
 
@@ -209,7 +209,7 @@ S-06 verifies owner-only JSON persistence and read-back through the built Worker
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Deletion must be persistent and restricted to the owner; verification also covers attempts to delete another user's recipe.
-- **Status:** proposed
+- **Status:** in-progress
 
 This deletes an already saved recipe, independently of discarding a result in S-03. After integration with S-05, verify that the deleted entry is absent from filtering results.
 
