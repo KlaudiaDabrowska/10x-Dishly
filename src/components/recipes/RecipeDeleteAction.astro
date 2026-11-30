@@ -2,35 +2,92 @@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 
-const { recipeId } = Astro.props as { recipeId: string };
+interface Props {
+  recipeId: string;
+  recipeTitle: string | null;
+}
+
+const { recipeId, recipeTitle } = Astro.props;
+const descriptionId = `recipe-delete-description-${recipeId}`;
 ---
 
-<div class="flex flex-col items-start gap-3" data-recipe-delete={recipeId}>
-  <button type="button" class:list={buttonVariants({ variant: "destructive" })} disabled>
+<div data-recipe-delete={recipeId} class="flex">
+  <button
+    type="button"
+    data-delete-trigger
+    aria-haspopup="dialog"
+    class:list={buttonVariants({ variant: "destructive" })}
+    disabled
+  >
     Usuń przepis
   </button>
-  <Alert variant="destructive" hidden>
-    <AlertDescription>
-      Nie udało się usunąć przepisu. Odśwież stronę, aby sprawdzić, czy przepis nadal jest dostępny.
-    </AlertDescription>
-  </Alert>
+  <dialog
+    aria-label="Usunąć przepis z kolekcji?"
+    aria-describedby={descriptionId}
+    class="m-auto max-h-full w-11/12 max-w-md overflow-auto rounded-xl border bg-card p-6 text-card-foreground shadow-surface backdrop:bg-foreground/45"
+  >
+    <form class="grid gap-4">
+      <div class="grid gap-2">
+        <h2 class="text-xl font-semibold">Usunąć przepis z kolekcji?</h2>
+        <p id={descriptionId} class="wrap-anywhere text-sm text-muted-foreground">
+          {recipeTitle
+            ? `„${recipeTitle}” zostanie usunięty z Twojej kolekcji.`
+            : "Przepis zostanie usunięty z Twojej kolekcji."}{" "}
+          Tej operacji nie można cofnąć.
+        </p>
+      </div>
+      <Alert variant="destructive" hidden>
+        <AlertDescription>
+          Nie udało się usunąć przepisu. Odśwież stronę, aby sprawdzić, czy przepis nadal jest dostępny.
+        </AlertDescription>
+      </Alert>
+      <p role="status" data-delete-loading hidden class="text-sm text-muted-foreground">
+        Usuwanie przepisu…
+      </p>
+      <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <button type="button" data-delete-cancel class:list={buttonVariants({ variant: "outline" })}>
+          Anuluj
+        </button>
+        <button type="submit" class:list={buttonVariants({ variant: "destructive" })}>
+          Usuń przepis
+        </button>
+      </div>
+    </form>
+  </dialog>
 </div>
 
 <script>
   import { OPERATION_ID_HEADER, reportClientFailure } from "@/lib/client-diagnostics";
 
   for (const action of document.querySelectorAll<HTMLElement>("[data-recipe-delete]")) {
-    const button = action.querySelector("button");
-    const error = action.querySelector<HTMLElement>('[role="alert"]');
+    const trigger = action.querySelector<HTMLButtonElement>("[data-delete-trigger]");
+    const dialog = action.querySelector("dialog");
+    const form = dialog?.querySelector("form");
+    const cancel = dialog?.querySelector<HTMLButtonElement>("[data-delete-cancel]");
+    const confirm = dialog?.querySelector<HTMLButtonElement>("button[type=submit]");
+    const error = dialog?.querySelector<HTMLElement>('[role="alert"]');
+    const loading = dialog?.querySelector<HTMLElement>("[data-delete-loading]");
     const recipeId = action.dataset.recipeDelete;
-    if (!button || !error || !recipeId) continue;
-    button.disabled = false;
+    if (!trigger || !dialog || !form || !cancel || !confirm || !error || !loading || !recipeId) continue;
 
-    button.addEventListener("click", async () => {
-      if (!window.confirm("Czy na pewno chcesz usunąć ten przepis z kolekcji?")) return;
-      button.disabled = true;
-      button.textContent = "Usuwanie…";
+    trigger.disabled = false;
+    trigger.addEventListener("click", () => {
       error.hidden = true;
+      dialog.showModal();
+      cancel.focus();
+    });
+    cancel.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("cancel", (event) => {
+      if (confirm.disabled) event.preventDefault();
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (confirm.disabled) return;
+      confirm.disabled = true;
+      cancel.disabled = true;
+      error.hidden = true;
+      loading.hidden = false;
       const attemptId = crypto.randomUUID();
       try {
         const response = await fetch(`/api/recipes/${recipeId}`, {
@@ -45,11 +102,11 @@ const { recipeId } = Astro.props as { recipeId: string };
         // A network failure may occur after the server committed the change.
         reportClientFailure("recipe-delete-transport", attemptId);
       }
+      loading.hidden = true;
       error.hidden = false;
-      button.textContent = "Usuń przepis";
-      button.disabled = false;
-      button.focus({ preventScroll: true });
-      action.scrollIntoView({ block: "nearest" });
+      confirm.disabled = false;
+      cancel.disabled = false;
+      cancel.focus();
     });
   }
 </script>

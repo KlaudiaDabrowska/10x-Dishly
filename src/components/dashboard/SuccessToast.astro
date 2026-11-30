@@ -1,0 +1,52 @@
+---
+import { CheckCircle2, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+
+interface Props {
+  message: string;
+  queryKey: "deleted" | "edited";
+}
+
+const { message, queryKey } = Astro.props;
+---
+
+<div class="fixed inset-x-4 bottom-4 z-20 sm:start-auto sm:max-w-sm" data-success-toast={queryKey}>
+  <Alert className="flex items-center gap-3 pr-2" role="group" aria-label="Powiadomienie">
+    <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+    <p class="grow" role="status">
+      {message}
+    </p>
+    <button
+      type="button"
+      aria-label="Zamknij powiadomienie"
+      class:list={buttonVariants({ variant: "ghost", size: "icon" })}
+    >
+      <X aria-hidden="true" />
+    </button>
+  </Alert>
+</div>
+
+<script>
+  for (const toast of document.querySelectorAll<HTMLElement>("[data-success-toast]")) {
+    const queryKey = toast.dataset.successToast;
+    if (queryKey) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(queryKey);
+      window.history.replaceState(window.history.state, "", url);
+    }
+
+    let timeout: number;
+    const pause = () => window.clearTimeout(timeout);
+    const schedule = () => {
+      pause();
+      if (!toast.matches(":hover, :focus-within")) timeout = window.setTimeout(() => toast.remove(), 6000);
+    };
+    toast.addEventListener("pointerenter", pause);
+    toast.addEventListener("pointerleave", schedule);
+    toast.addEventListener("focusin", pause);
+    toast.addEventListener("focusout", () => queueMicrotask(schedule));
+    toast.querySelector("button")?.addEventListener("click", () => toast.remove());
+    schedule();
+  }
+</script>

@@ -3,7 +3,6 @@ import DashboardView from "@/components/dashboard/DashboardView.astro";
 import RecipeEditForm, { type RecipeEditPreviewState } from "@/components/recipes/RecipeEditForm";
 import type { RecipeDetail } from "@/lib/recipes/read";
 
-const email = "redaktorka.przepisow@przykladowa-domena.example";
 const completeRecipe: RecipeDetail = {
   id: "10000000-0000-4000-8000-000000000001",
   title: "Zupa z pieczonej dyni",
@@ -61,7 +60,7 @@ const states: { name: string; recipe: RecipeDetail; previewState: RecipeEditPrev
 <div data-recipe-edit-preview>
   {states.map(({ name, recipe, previewState }) => (
     <div data-recipe-edit-variant={name}>
-      <DashboardView {email} importAvailable={false} title={`Edytuj: ${recipe.title ?? "Przepis bez tytułu"}`}>
+      <DashboardView title={`Edytuj: ${recipe.title ?? "Przepis bez tytułu"}`}>
         <RecipeEditForm {recipe} {previewState} />
       </DashboardView>
     </div>

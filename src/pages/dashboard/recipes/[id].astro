@@ -1,18 +1,17 @@
 ---
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import SuccessToast from "@/components/dashboard/SuccessToast.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import RecipeDetail from "@/components/recipes/RecipeDetail.astro";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import Layout from "@/layouts/Layout.astro";
-import { productImportAvailable } from "@/lib/pdf-validation";
 import { readRecipeDetail } from "@/lib/recipes/read";
 import { createSupabaseRecipeReadPort } from "@/lib/recipes/supabase-read";
 import { dependencyCode, logDiagnostic } from "@/lib/diagnostics";
 import { createClient } from "@/lib/supabase";
 
-const { user } = Astro.locals;
 const id = Astro.params.id ?? "";
-const importAvailable = productImportAvailable();
 const supabase = createClient(Astro.request.headers, Astro.cookies);
 const result = supabase
   ? await readRecipeDetail(createSupabaseRecipeReadPort(supabase), id)
@@ -46,13 +45,33 @@ const edited = result.status === "ok" && Astro.url.searchParams.get("edited") ==
 ---
 
 <Layout title={pageTitle} lang="pl">
-  <DashboardView email={user?.email} {importAvailable} title={shellTitle}>
-    {edited && (
-      <Alert slot="feedback" className="mt-8" data-recipe-edit-feedback>
-        <AlertTitle className="line-clamp-none">Zmiany zapisane</AlertTitle>
-        <AlertDescription>Przepis został zaktualizowany.</AlertDescription>
-      </Alert>
+  <DashboardView title={shellTitle}>
+    <nav
+      slot="navigation"
+      aria-label="Ścieżka nawigacji"
+      class="mb-4 flex min-w-0 items-center gap-2 text-sm text-muted-foreground"
+    >
+      <a
+        href="/dashboard"
+        aria-label="Wróć do swoich przepisów"
+        class:list={buttonVariants({ variant: "outline", size: "icon" })}
+      >
+        <ArrowLeft aria-hidden="true" />
+      </a>
+      <a href="/dashboard" class="rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        Twoje przepisy
+      </a>
+      <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+      <span aria-current="page" class="truncate">
+        {shellTitle}
+      </span>
+    </nav>
+    {result.status === "ok" && (
+      <a slot="actions" href={`/dashboard/recipes/${result.recipe.id}/edit`} class:list={buttonVariants()}>
+        Edytuj przepis
+      </a>
     )}
+    {edited && <SuccessToast slot="feedback" message="Przepis został zaktualizowany." queryKey="edited" />}
     {result.status === "ok" && <RecipeDetail recipe={result.recipe} />}
     {result.status === "not-found" && (
       <Alert>
@@ -83,9 +102,3 @@ const edited = result.status === "ok" && Astro.url.searchParams.get("edited") ==
     )}
   </DashboardView>
 </Layout>
-
-{edited && <script is:inline>
-  const url = new URL(window.location.href);
-  url.searchParams.delete("edited");
-  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-</script>}

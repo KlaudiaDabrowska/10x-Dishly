@@ -1,8 +1,36 @@
 ---
-import Welcome from "@/components/Welcome.astro";
 import Layout from "@/layouts/Layout.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+
+const signedIn = Boolean(Astro.locals.user);
 ---
 
-<Layout>
-  <Welcome />
+<Layout title="Dishly | Twoja kolekcja przepisów" lang="pl" showTopbar>
+  <main class="bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+    <Card className="mx-auto max-w-4xl">
+      <CardHeader className="gap-4 sm:px-10 sm:pt-6">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-5xl">Twoje przepisy w jednym miejscu</h1>
+        <p class="max-w-xl text-base text-muted-foreground sm:text-lg">
+          Importuj przepisy z plików PDF, porządkuj swoją kolekcję i szybko znajdź pomysł na kolejny posiłek.
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:px-10 sm:pb-6">
+        {signedIn ? (
+          <a href="/dashboard" class:list={buttonVariants()}>
+            Twoje przepisy
+          </a>
+        ) : (
+          <>
+            <a href="/auth/signup" class:list={buttonVariants()}>
+              Załóż konto
+            </a>
+            <a href="/auth/signin" class:list={buttonVariants({ variant: "outline" })}>
+              Zaloguj się
+            </a>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  </main>
 </Layout>

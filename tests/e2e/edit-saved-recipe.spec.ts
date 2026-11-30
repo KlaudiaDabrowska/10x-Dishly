@@ -54,6 +54,7 @@ test("editing an ingredient moves the saved recipe from the old filter to the ne
   try {
     await page.goto("/dashboard");
     const applyFilter = async (value: string) => {
+      await page.getByRole("button", { name: /^Filtry/ }).click();
       await page.getByLabel("Składnik", { exact: true }).fill(value);
       await page.getByRole("button", { name: "Filtruj", exact: true }).click();
       await expect(page).toHaveURL((url) => url.searchParams.get("ingredient") === value);

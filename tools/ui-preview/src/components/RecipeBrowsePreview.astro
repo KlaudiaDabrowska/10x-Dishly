@@ -1,4 +1,5 @@
 ---
+import Topbar from "@/components/Topbar.astro";
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import RecipeDetail from "@/components/recipes/RecipeDetail.astro";
 import RecipeFilters from "@/components/recipes/RecipeFilters.astro";
@@ -8,7 +9,6 @@ import { buttonVariants } from "@/components/ui/button";
 import type { RecipeFilters as RecipeFiltersModel } from "@/lib/recipes/list-params";
 import type { RecipeDetail as RecipeDetailModel, RecipeListItem } from "@/lib/recipes/read";
 
-const email = "czytelnik.przepisow@przykladowa-domena.example";
 const recipes: RecipeListItem[] = [
   { id: "10000000-0000-4000-8000-000000000001", title: "Zupa z pieczonej dyni", createdAt: "2026-10-15" },
   { id: "10000000-0000-4000-8000-000000000002", title: "Naleśniki z jabłkami", createdAt: "2026-10-14" },
@@ -83,24 +83,29 @@ const incompleteRecipe: RecipeDetailModel = {
 };
 ---
 
+<Topbar signedIn email="czytelnik.przepisow@przykladowa-domena.example" />
 <div data-recipe-preview>
   <div data-recipe-variant="empty">
-    <DashboardView {email} importAvailable={false}>
+    <DashboardView>
       <RecipeList recipes={[]} page={1} totalPages={0} />
     </DashboardView>
   </div>
 
   <div data-recipe-variant="populated">
-    <DashboardView {email} importAvailable={false}>
+    <DashboardView>
       <RecipeList {recipes} page={1} totalPages={1} />
     </DashboardView>
   </div>
 
   {filterVariants.map(({ state, filters, results = recipes }) => (
     <div data-recipe-variant={state}>
-      <DashboardView {email} importAvailable={false}>
+      <DashboardView>
         <div class="grid gap-8">
-          <RecipeFilters {filters} />
+          <RecipeFilters {filters}>
+            <a href="/dashboard/import" class:list={buttonVariants()}>
+              Importuj przepisy z PDF
+            </a>
+          </RecipeFilters>
           <RecipeList recipes={results} page={1} totalPages={results.length > 0 ? 1 : 0} {filters} />
         </div>
       </DashboardView>
@@ -108,7 +113,7 @@ const incompleteRecipe: RecipeDetailModel = {
   ))}
 
   <div data-recipe-variant="filter-invalid">
-    <DashboardView {email} importAvailable={false} title="Nieprawidłowe filtry">
+    <DashboardView title="Nieprawidłowe filtry">
       <Alert>
         <AlertTitle className="line-clamp-none">Nie można zastosować tych filtrów</AlertTitle>
         <AlertDescription>
@@ -122,19 +127,19 @@ const incompleteRecipe: RecipeDetailModel = {
   </div>
 
   <div data-recipe-variant="pagination">
-    <DashboardView {email} importAvailable={false}>
+    <DashboardView>
       <RecipeList {recipes} page={2} totalPages={3} />
     </DashboardView>
   </div>
 
   <div data-recipe-variant="detail">
-    <DashboardView {email} importAvailable={false} title={completeRecipe.title ?? "Przepis bez tytułu"}>
+    <DashboardView title={completeRecipe.title ?? "Przepis bez tytułu"}>
       <RecipeDetail recipe={completeRecipe} />
     </DashboardView>
   </div>
 
   <div data-recipe-variant="not-found">
-    <DashboardView {email} importAvailable={false} title="Przepis niedostępny">
+    <DashboardView title="Przepis niedostępny">
       <Alert>
         <AlertTitle className="line-clamp-none">Przepis niedostępny</AlertTitle>
         <AlertDescription>
@@ -148,7 +153,7 @@ const incompleteRecipe: RecipeDetailModel = {
   </div>
 
   <div data-recipe-variant="error">
-    <DashboardView {email} importAvailable={false}>
+    <DashboardView>
       <Alert variant="destructive">
         <AlertTitle className="line-clamp-none">Nie udało się wczytać przepisów</AlertTitle>
         <AlertDescription>
@@ -162,7 +167,7 @@ const incompleteRecipe: RecipeDetailModel = {
   </div>
 
   <div data-recipe-variant="incomplete">
-    <DashboardView {email} importAvailable={false} title="Przepis bez tytułu">
+    <DashboardView title="Przepis bez tytułu">
       <RecipeDetail recipe={incompleteRecipe} />
     </DashboardView>
   </div>

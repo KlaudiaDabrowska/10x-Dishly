@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 
 const files = [
+  "src/pages/index.astro",
+  "src/components/Topbar.astro",
+  "src/components/dashboard/SuccessToast.astro",
+  "src/components/recipes/RecipeDeleteAction.astro",
   "src/pages/dashboard.astro",
   "src/pages/dashboard/recipes/[id].astro",
   "src/components/dashboard/DashboardView.astro",
