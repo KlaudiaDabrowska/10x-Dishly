@@ -228,7 +228,7 @@ test("the Supabase adapter classifies only PGRST103 as an unsatisfied range", as
   assert.deepEqual(await rangePort.listRecipes(query), { status: "range-not-satisfiable" });
 
   const failedPort = createSupabaseRecipeReadPort(clientWith({ data: null, count: null, error: { code: "PGRST001" } }));
-  assert.deepEqual(await failedPort.listRecipes(query), { status: "error" });
+  assert.deepEqual(await failedPort.listRecipes(query), { status: "error", cause: { code: "PGRST001" } });
 });
 
 test("the Supabase adapter paginates the search RPC with an exact count", async () => {
@@ -307,9 +307,11 @@ test("UUID validation and malformed detail IDs stop before the query", async () 
 
 test("detail returns not-found for a zero-row read and error for a failed query", async () => {
   assert.deepEqual(await readRecipeDetail(fakePort(), firstId), { status: "not-found" });
-  assert.deepEqual(await readRecipeDetail(fakePort({ detailError: new Error("query failed") }), firstId), {
+  const cause = new Error("query failed");
+  assert.deepEqual(await readRecipeDetail(fakePort({ detailError: cause }), firstId), {
     status: "error",
     reason: "query",
+    cause,
   });
 });
 

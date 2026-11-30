@@ -4,10 +4,13 @@ import { fileLimitFailure, PDF_LIMITS } from "./limits.ts";
 
 export class PdfReadError extends Error {
   readonly code: string;
-  constructor(code: string) {
+  readonly unexpected: boolean;
+
+  constructor(code: string, unexpected = false) {
     super(code);
     this.name = "PdfReadError";
     this.code = code;
+    this.unexpected = unexpected;
   }
 }
 export interface RawTextItem {
@@ -193,7 +196,9 @@ export async function readWithEngine(
     if (signal?.aborted) throw new PdfReadError("cancelled");
     if (error instanceof PdfReadError) throw error;
     if (error instanceof Error && error.name === "PasswordException") throw new PdfReadError("encrypted-document");
-    throw new PdfReadError("invalid-document");
+    const invalidDocument =
+      error instanceof Error && (error.name === "InvalidPDFException" || error.name === "FormatError");
+    throw new PdfReadError("invalid-document", !invalidDocument);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);

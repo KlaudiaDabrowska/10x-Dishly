@@ -17,6 +17,8 @@ const { recipeId } = Astro.props as { recipeId: string };
 </div>
 
 <script>
+  import { OPERATION_ID_HEADER, reportClientFailure } from "@/lib/client-diagnostics";
+
   for (const action of document.querySelectorAll<HTMLElement>("[data-recipe-delete]")) {
     const button = action.querySelector("button");
     const error = action.querySelector<HTMLElement>('[role="alert"]');
@@ -29,14 +31,19 @@ const { recipeId } = Astro.props as { recipeId: string };
       button.disabled = true;
       button.textContent = "Usuwanie…";
       error.hidden = true;
+      const attemptId = crypto.randomUUID();
       try {
-        const response = await fetch(`/api/recipes/${recipeId}`, { method: "DELETE" });
+        const response = await fetch(`/api/recipes/${recipeId}`, {
+          method: "DELETE",
+          headers: { [OPERATION_ID_HEADER]: attemptId },
+        });
         if (response.status === 204) {
           window.location.replace("/dashboard?deleted=1");
           return;
         }
       } catch {
         // A network failure may occur after the server committed the change.
+        reportClientFailure("recipe-delete-transport", attemptId);
       }
       error.hidden = false;
       button.textContent = "Usuń przepis";

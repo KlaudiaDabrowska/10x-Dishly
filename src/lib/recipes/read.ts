@@ -44,7 +44,9 @@ export interface RecipeQueryResponse {
 }
 
 export type RecipeListQueryResponse =
-  { status: "ok"; data: unknown; count: number | null } | { status: "range-not-satisfiable" } | { status: "error" };
+  | { status: "ok"; data: unknown; count: number | null }
+  | { status: "range-not-satisfiable" }
+  | { status: "error"; cause?: unknown };
 
 export interface RecipeReadPort {
   listRecipes(query: RecipeListQuery): Promise<RecipeListQueryResponse>;
@@ -87,12 +89,12 @@ export type RecipePageResult =
       filters: RecipeFilters;
     }
   | { status: "invalid-page" }
-  | { status: "error"; reason: "query" | "invalid-data" };
+  | { status: "error"; reason: "query" | "invalid-data"; cause?: unknown };
 
 export type RecipeDetailResult =
   | { status: "ok"; recipe: RecipeDetail }
   | { status: "not-found" }
-  | { status: "error"; reason: "query" | "invalid-data" };
+  | { status: "error"; reason: "query" | "invalid-data"; cause?: unknown };
 
 export function parsePage(value: string | null | undefined): number | null {
   if (value === null || value === undefined) return 1;
@@ -285,7 +287,11 @@ export async function readRecipePage(
     ],
   });
   if (response.status === "range-not-satisfiable") return { status: "invalid-page" };
-  if (response.status === "error") return { status: "error", reason: "query" };
+  if (response.status === "error") {
+    return response.cause === undefined
+      ? { status: "error", reason: "query" }
+      : { status: "error", reason: "query", cause: response.cause };
+  }
   const totalCount = response.count;
   if (typeof totalCount !== "number" || !Number.isSafeInteger(totalCount) || totalCount < 0)
     return { status: "error", reason: "invalid-data" };
@@ -312,7 +318,7 @@ export async function readRecipePage(
 export async function readRecipeDetail(port: RecipeReadPort, id: string): Promise<RecipeDetailResult> {
   if (!isRecipeId(id)) return { status: "not-found" };
   const response = await port.findRecipe({ select: DETAIL_SELECT, id });
-  if (response.error !== null) return { status: "error", reason: "query" };
+  if (response.error !== null) return { status: "error", reason: "query", cause: response.error };
   if (response.data === null) return { status: "not-found" };
   const recipe = mapRecipeDetail(response.data);
   return recipe ? { status: "ok", recipe } : { status: "error", reason: "invalid-data" };

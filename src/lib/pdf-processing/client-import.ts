@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { reportClientFailure } from "../client-diagnostics.ts";
 import { PDF_OMISSION_RULES, sourceItemKey } from "./contracts.ts";
 import type { PublicDecisionReference, RecipeCandidate } from "./contracts.ts";
 import { batchFromManifest } from "./manifest.ts";
 import type { SourceManifest } from "./manifest.ts";
 import { canonicalIncompleteCandidates, reconcileCandidates } from "./reconcile.ts";
+import { PdfReadError } from "./reader-core.ts";
 import type { ReadResult, ReaderFile } from "./reader-core.ts";
 
 export type ClientImportStage = "idle" | "reading" | "recognizing" | "saving" | "done" | "failed" | "cancelled";
@@ -714,8 +716,10 @@ export function useClientImport(options: {
         await requestImportJson(`${options.apiBase}/${previous}`, { method: "DELETE" }).catch(() => undefined);
       const id = crypto.randomUUID();
       const importLifecycle = { dispatched: false };
+      let readerLoaded = false;
       try {
         const { readPdf } = await import("./browser-reader.ts");
+        readerLoaded = true;
         const result = await executeClientImport({
           apiBase: options.apiBase,
           file,
@@ -750,6 +754,10 @@ export function useClientImport(options: {
           outcome: result.outcome,
         });
       } catch (failure) {
+        if (options.decisionCapability === "product" && !abort.signal.aborted && !importLifecycle.dispatched) {
+          if (!readerLoaded) reportClientFailure("pdf-reader-load");
+          else if (!(failure instanceof PdfReadError) || failure.unexpected) reportClientFailure("pdf-reader-runtime");
+        }
         const code = normalizeClientErrorCode(failure instanceof Error && "code" in failure ? failure.code : null);
         const recovery = await recoverFailedClientImport({
           apiBase: options.apiBase,

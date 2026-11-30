@@ -72,7 +72,6 @@ const STATUS_BY_CODE: Record<string, number> = {
   "decision-conflict": 409,
   "decision-payload-mismatch": 409,
   "import-budget-insufficient": 409,
-  "reservation-failed": 409,
   "invalid-request": 400,
 };
 

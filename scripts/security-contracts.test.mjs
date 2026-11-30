@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authFailureLocation, publicAuthError } from "../src/lib/auth-errors.ts";
+import {
+  authFailureLocation,
+  isAuthServiceError,
+  isExpectedSessionError,
+  publicAuthError,
+} from "../src/lib/auth-errors.ts";
+import { importErrorHttpStatus } from "../src/lib/pdf-import-access.ts";
 import { normalizeClientErrorCode } from "../src/lib/pdf-processing/client-import.ts";
 import {
   publicDecisionReference,
@@ -125,6 +131,21 @@ test("auth exposes fixed copy only for the public auth_failed code", () => {
   assert.equal(publicAuthError("signup", "provider_error"), null);
   assert.equal(authFailureLocation("signin"), "/auth/signin?error=auth_failed");
   assert.equal(authFailureLocation("signup"), "/auth/signup?error=auth_failed");
+});
+
+test("Auth distinguishes missing sessions and provider outages from input failures", () => {
+  assert.equal(isExpectedSessionError({ name: "AuthSessionMissingError" }), true);
+  assert.equal(isExpectedSessionError({ name: "AuthApiError", code: "bad_jwt" }), true);
+  assert.equal(isExpectedSessionError({ name: "AuthRetryableFetchError" }), false);
+  assert.equal(isAuthServiceError({ name: "AuthRetryableFetchError", status: 0 }), true);
+  assert.equal(isAuthServiceError({ name: "AuthApiError", status: 503 }), true);
+  assert.equal(isAuthServiceError({ name: "AuthApiError", status: 400 }), false);
+});
+
+test("unexpected import reservation failure is a server error while known conflicts stay 409", () => {
+  assert.equal(importErrorHttpStatus("reservation-failed"), 500);
+  assert.equal(importErrorHttpStatus("import-not-processing"), 409);
+  assert.equal(importErrorHttpStatus("import-budget-insufficient"), 409);
 });
 
 test("generic PDF failure event has an exact content-free allowlist", () => {

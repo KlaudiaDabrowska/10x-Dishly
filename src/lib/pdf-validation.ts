@@ -28,6 +28,7 @@ import {
   readBoundedImportJson,
 } from "@/lib/pdf-import-access";
 import type { ImportOperation } from "@/lib/pdf-import-access";
+import { dependencyCode, dependencyStatus, logDiagnostic } from "@/lib/diagnostics";
 import { pdfFailureEvent, sanitizePdfErrorCode } from "@/lib/pdf-security";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -78,8 +79,13 @@ function logFailure(error: unknown, status: number, route: string, channel: Impo
     console.error(JSON.stringify(accountingDiagnostic.privateEvent));
     return;
   }
-  // eslint-disable-next-line no-console
-  console.error(JSON.stringify(pdfFailureEvent(error, status, route, channel, code)));
+  const providerError = error instanceof OpenAiPdfError && error.cause instanceof OpenAiPdfError ? error.cause : error;
+  logDiagnostic({
+    ...pdfFailureEvent(error, status, route, channel, code),
+    ...(providerError instanceof OpenAiPdfError
+      ? { provider_code: sanitizePdfErrorCode(providerError.code), provider_status: dependencyStatus(providerError) }
+      : {}),
+  });
 }
 
 function errorStatus(error: unknown): { code: string; status: number } {
@@ -151,17 +157,45 @@ const READ_BACK_CHUNK = 100;
 // Owner-scoped read-back through the cookie-bound client and RLS, never the privileged client.
 export async function verifyReadBack(context: APIContext, ids: readonly string[]): Promise<boolean> {
   if (ids.length === 0) return true;
+  const importId = context.params.id;
+  const logReadBackFailure = (reason: string, error?: unknown) => {
+    logDiagnostic({
+      event: "pdf_import_readback_error",
+      reason,
+      import_id: isImportResourceId(importId) ? (importId ?? null) : null,
+      db_code: dependencyCode(error),
+    });
+  };
   const supabase = createClient(context.request.headers, context.cookies);
-  if (!supabase) return false;
+  if (!supabase) {
+    logReadBackFailure("client-unavailable");
+    return false;
+  }
   // Chunked so a large import never exceeds request URL limits.
   const found = new Set<string>();
   for (let start = 0; start < ids.length; start += READ_BACK_CHUNK) {
-    const { data, error } = await supabase
-      .from("recipes")
-      .select("id")
-      .in("id", ids.slice(start, start + READ_BACK_CHUNK));
-    if (error || !Array.isArray(data)) return false;
-    for (const row of data as { id: string }[]) found.add(row.id);
+    try {
+      const { data, error } = await supabase
+        .from("recipes")
+        .select("id")
+        .in("id", ids.slice(start, start + READ_BACK_CHUNK));
+      if (error || !Array.isArray(data)) {
+        logReadBackFailure(error ? "query" : "invalid-data", error);
+        return false;
+      }
+      for (const row of data as ({ id?: unknown } | null)[]) {
+        if (typeof row?.id !== "string") {
+          logReadBackFailure("invalid-data");
+          return false;
+        }
+        found.add(row.id);
+      }
+    } catch (error) {
+      logReadBackFailure("unexpected", error);
+      return false;
+    }
   }
-  return ids.every((id) => found.has(id));
+  const confirmed = ids.every((id) => found.has(id));
+  if (!confirmed) logReadBackFailure("missing-rows");
+  return confirmed;
 }
