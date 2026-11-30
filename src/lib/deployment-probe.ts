@@ -31,12 +31,19 @@ export interface ProbeLog {
   object_deleted: boolean;
   duration_ms: number;
   outcome: string;
+  failed_stage?: string;
+  cleanup_failed?: number;
 }
 
 export function logProbe(entry: ProbeLog) {
   // Only the explicitly constructed fields below reach logs, never provider errors or message bodies.
-  // eslint-disable-next-line no-console
-  console.log(JSON.stringify(entry));
+  if (entry.failed_stage) {
+    // eslint-disable-next-line no-console
+    console.error(JSON.stringify(entry));
+  } else {
+    // eslint-disable-next-line no-console
+    console.log(JSON.stringify(entry));
+  }
 }
 
 export function probeObjectKey(jobId: string) {
@@ -94,8 +101,10 @@ export async function handleProbe(request: Request, env: ProbeEnvironment, log =
     objectKey: probeObjectKey(jobId),
     requestedAt: new Date().toISOString(),
   };
+  let stage = "r2-put";
   try {
     await bucket.put(message.objectKey, PROBE_PDF);
+    stage = "queue-send";
     await queue.send(message);
     log({
       event: "probe_queued",
@@ -123,6 +132,8 @@ export async function handleProbe(request: Request, env: ProbeEnvironment, log =
       object_deleted: deleted,
       duration_ms: Date.now() - started,
       outcome: "retryable_failure",
+      failed_stage: stage,
+      cleanup_failed: Number(!deleted),
     });
     return Response.json({ error: "infrastructure_unavailable" }, { status: 503 });
   }
@@ -141,6 +152,8 @@ export async function consumeProbe(queue: string, message: ProbeDelivery, bucket
   const valid = isProbeMessage(body);
   let deleted = false;
   let outcome = "terminal_failure";
+  let stage = "queue-validation";
+  let failedStage: string | undefined;
   try {
     if (queue !== PROBE_QUEUE && queue !== PROBE_DLQ) throw new Error("Unexpected queue");
     if (!valid) {
@@ -151,6 +164,7 @@ export async function consumeProbe(queue: string, message: ProbeDelivery, bucket
     let terminal = queue === PROBE_DLQ;
     try {
       if (!terminal) {
+        stage = "r2-read";
         const object = await bucket.get(body.objectKey);
         if (!object) {
           outcome = "already_deleted";
@@ -163,12 +177,15 @@ export async function consumeProbe(queue: string, message: ProbeDelivery, bucket
       }
     } finally {
       if (terminal) {
+        stage = "r2-delete";
         await bucket.delete(body.objectKey);
         deleted = true;
       }
     }
+    stage = "queue-ack";
     message.ack();
   } catch {
+    failedStage = stage;
     outcome = "retryable_failure";
     message.retry({ delaySeconds: 60 });
   } finally {
@@ -179,6 +196,7 @@ export async function consumeProbe(queue: string, message: ProbeDelivery, bucket
       object_deleted: deleted,
       duration_ms: Date.now() - started,
       outcome,
+      ...(failedStage ? { failed_stage: failedStage } : {}),
     });
   }
 }

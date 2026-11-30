@@ -7,6 +7,7 @@ import Layout from "@/layouts/Layout.astro";
 import { productImportAvailable } from "@/lib/pdf-validation";
 import { readRecipeDetail } from "@/lib/recipes/read";
 import { createSupabaseRecipeReadPort } from "@/lib/recipes/supabase-read";
+import { dependencyCode, logDiagnostic } from "@/lib/diagnostics";
 import { createClient } from "@/lib/supabase";
 
 const { user } = Astro.locals;
@@ -18,7 +19,15 @@ const result = supabase
   : { status: "error" as const, reason: "query" as const };
 
 if (result.status === "not-found") Astro.response.status = 404;
-if (result.status === "error") Astro.response.status = 500;
+if (result.status === "error") {
+  Astro.response.status = 500;
+  logDiagnostic({
+    event: "recipe_read_error",
+    operation: "edit-load",
+    reason: result.reason,
+    db_code: dependencyCode("cause" in result ? result.cause : undefined),
+  });
+}
 
 const recipeTitle = result.status === "ok" ? (result.recipe.title ?? "Przepis bez tytułu") : null;
 const pageTitle =

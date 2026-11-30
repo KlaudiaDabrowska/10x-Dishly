@@ -55,8 +55,15 @@ export class OpenAiPdfError extends Error {
   // Only set for HTTP 429: the provider-requested wait, already bounded to a finite non-negative value.
   readonly retryAfterMs?: number;
   readonly evidence?: InputTokenAccountingEvidence;
-  constructor(code: string, retryAfterMs?: number, evidence?: InputTokenAccountingEvidence) {
-    super(code);
+  readonly status?: number;
+  constructor(
+    code: string,
+    retryAfterMs?: number,
+    evidence?: InputTokenAccountingEvidence,
+    options?: ErrorOptions & { status?: number },
+  ) {
+    super(code, options);
+    if (options?.status !== undefined) this.status = options.status;
     this.name = "OpenAiPdfError";
     this.code = code;
     if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs;
@@ -207,19 +214,20 @@ async function providerPost(
     if (!response.ok) {
       if (response.status === 429)
         throw new OpenAiPdfError("provider-rate-limited", retryAfterMs(response.headers, (options.now ?? Date.now)()));
-      if (response.status >= 500) throw new OpenAiPdfError("provider-server-error");
-      throw new OpenAiPdfError("provider-http-error");
+      if (response.status >= 500)
+        throw new OpenAiPdfError("provider-server-error", undefined, undefined, { status: response.status });
+      throw new OpenAiPdfError("provider-http-error", undefined, undefined, { status: response.status });
     }
     try {
       return JSON.parse(raw) as unknown;
-    } catch {
-      throw new OpenAiPdfError("provider-malformed-json");
+    } catch (error) {
+      throw new OpenAiPdfError("provider-malformed-json", undefined, undefined, { cause: error });
     }
   } catch (error) {
     if (error instanceof OpenAiPdfError) throw error;
     if (options.signal?.aborted) throw new OpenAiPdfError("cancelled");
     if (controller.signal.aborted) throw new OpenAiPdfError("provider-timeout");
-    throw new OpenAiPdfError("provider-transport-error");
+    throw new OpenAiPdfError("provider-transport-error", undefined, undefined, { cause: error });
   } finally {
     clearTimeout(timeout);
     options.signal?.removeEventListener("abort", abort);
@@ -250,7 +258,9 @@ export async function countOpenAiPdfInput(
   } catch (error) {
     if (error instanceof OpenAiPdfError && ["cancelled", "provider-timeout", "processing-timeout"].includes(error.code))
       throw error;
-    if (error instanceof OpenAiPdfError) throw new OpenAiPdfError(`input-token-count-${error.code}`);
+    if (error instanceof OpenAiPdfError) {
+      throw new OpenAiPdfError("input-token-count-unavailable", undefined, undefined, { cause: error });
+    }
     throw new OpenAiPdfError("input-token-count-unavailable");
   }
   if (

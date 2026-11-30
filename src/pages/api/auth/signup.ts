@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { authFailureLocation } from "@/lib/auth-errors";
+import { authFailureLocation, authUnavailable, isAuthServiceError } from "@/lib/auth-errors";
 import { createClient } from "@/lib/supabase";
 
 export const POST: APIRoute = async (context) => {
@@ -14,6 +14,7 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.auth.signUp({ email, password });
 
   if (error) {
+    if (isAuthServiceError(error)) return authUnavailable("signup", error);
     return context.redirect(authFailureLocation("signup"));
   }
 

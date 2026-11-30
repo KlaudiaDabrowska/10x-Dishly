@@ -1,3 +1,5 @@
+import { clientOperationId, OPERATION_ID_HEADER } from "../client-diagnostics.ts";
+import { dependencyCode, logDiagnostic } from "../diagnostics.ts";
 import { importMutationIsSameOrigin, readBoundedImportJson } from "../pdf-import-access.ts";
 import { isRecipeId } from "./read.ts";
 import { RecipeEditValidationError, RecipeWriteError } from "./write.ts";
@@ -22,10 +24,21 @@ function privateJson(body: unknown, status: number): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
-function logRecipeFailure(status: number, code: string, action: "edit" | "delete") {
-  // Content-free by construction: never log the thrown value, request body, recipe, or database message.
+function logMutationAttempt(request: Request, operation: "edit" | "delete") {
+  const attemptId = clientOperationId(request.headers.get(OPERATION_ID_HEADER));
+  if (!attemptId) return;
   // eslint-disable-next-line no-console
-  console.error(JSON.stringify({ event: `recipe_${action}_error`, status, code }));
+  console.info(JSON.stringify({ event: "recipe_mutation_attempt", operation, attempt_id: attemptId }));
+}
+
+function logRecipeFailure(error: unknown, status: number, code: string, action: "edit" | "delete") {
+  logDiagnostic({
+    event: `recipe_${action}_error`,
+    status,
+    code,
+    db_code: dependencyCode(error instanceof Error ? error.cause : error),
+    failure_type: error instanceof RecipeWriteError ? "write" : "unexpected",
+  });
 }
 
 function failure(error: unknown, action: "edit" | "delete"): Response {
@@ -35,11 +48,11 @@ function failure(error: unknown, action: "edit" | "delete"): Response {
     if (error.code === "recipe-not-found") return privateJson({ error: error.code }, 404);
     if (error.code === "recipe-conflict") return privateJson({ error: error.code }, 409);
     if (error.code === "infrastructure-unavailable") {
-      logRecipeFailure(503, "infrastructure_unavailable", action);
+      logRecipeFailure(error, 503, "infrastructure_unavailable", action);
       return privateJson({ error: "infrastructure_unavailable" }, 503);
     }
   }
-  logRecipeFailure(500, "internal-error", action);
+  logRecipeFailure(error, 500, "internal-error", action);
   return privateJson({ error: "internal-error" }, 500);
 }
 
@@ -71,6 +84,7 @@ export async function handleRecipePatch(context: RecipePatchContext, execute: Re
   }
 
   try {
+    logMutationAttempt(context.request, "edit");
     const result = await execute(ownerId, recipeId, body, context);
     if (result.recipeId !== recipeId || typeof result.updatedAt !== "string" || result.updatedAt.length === 0)
       throw new RecipeWriteError("internal-error");
@@ -87,6 +101,7 @@ export async function handleRecipeDelete(
   const access = authorizeMutation(context);
   if (access instanceof Response) return access;
   try {
+    logMutationAttempt(context.request, "delete");
     await execute(access.ownerId, access.recipeId);
     return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

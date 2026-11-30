@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
+import { authUnavailable, isExpectedSessionError } from "@/lib/auth-errors";
 import { createClient } from "@/lib/supabase";
 
 const PROTECTED_ROUTES = ["/dashboard"];
@@ -33,8 +34,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (supabase) {
     const {
       data: { user },
+      error,
     } = await supabase.auth.getUser();
     context.locals.user = user ?? null;
+    if (error && !isExpectedSessionError(error)) {
+      const path = context.url.pathname;
+      if (path.startsWith("/dashboard") || (path.startsWith("/api/") && !path.startsWith("/api/auth/"))) {
+        return authUnavailable("session", error);
+      }
+    }
   } else {
     context.locals.user = null;
   }

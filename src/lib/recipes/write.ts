@@ -50,15 +50,15 @@ export interface RecipeUpdateCommand extends CanonicalRecipeEdit {
 export type RecipeCurrentResult =
   | { status: "ok"; recipe: CurrentEditableRecipe }
   | { status: "not-found" }
-  | { status: "unavailable" }
-  | { status: "error" };
+  | { status: "unavailable"; cause?: unknown }
+  | { status: "error"; cause?: unknown };
 
 export type RecipeUpdateResult =
   | { status: "ok"; recipeId: string; updatedAt: string }
   | { status: "not-found" }
   | { status: "conflict" }
-  | { status: "unavailable" }
-  | { status: "error" };
+  | { status: "unavailable"; cause?: unknown }
+  | { status: "error"; cause?: unknown };
 
 export interface RecipeWritePort {
   findCurrentRecipe(recipeId: string): Promise<RecipeCurrentResult>;
@@ -71,8 +71,8 @@ export type RecipeWriteErrorCode =
 export class RecipeWriteError extends Error {
   readonly code: RecipeWriteErrorCode;
 
-  constructor(code: RecipeWriteErrorCode) {
-    super(code);
+  constructor(code: RecipeWriteErrorCode, options?: ErrorOptions) {
+    super(code, options);
     this.code = code;
   }
 }
@@ -306,14 +306,16 @@ export async function editRecipe(
 ): Promise<{ recipeId: string; updatedAt: string }> {
   const current = await port.findCurrentRecipe(recipeId);
   if (current.status === "not-found") throw new RecipeWriteError("recipe-not-found");
-  if (current.status === "unavailable") throw new RecipeWriteError("infrastructure-unavailable");
-  if (current.status === "error") throw new RecipeWriteError("internal-error");
+  if (current.status === "unavailable")
+    throw new RecipeWriteError("infrastructure-unavailable", { cause: current.cause });
+  if (current.status === "error") throw new RecipeWriteError("internal-error", { cause: current.cause });
   if (recipeEditRecord(input).updatedAt !== current.recipe.updatedAt) throw new RecipeWriteError("recipe-conflict");
   const canonical = canonicalizeRecipeEdit(current.recipe, input);
   const result = await port.updateRecipe({ ownerId, recipeId, ...canonical });
   if (result.status === "ok") return { recipeId: result.recipeId, updatedAt: result.updatedAt };
   if (result.status === "not-found") throw new RecipeWriteError("recipe-not-found");
   if (result.status === "conflict") throw new RecipeWriteError("recipe-conflict");
-  if (result.status === "unavailable") throw new RecipeWriteError("infrastructure-unavailable");
-  throw new RecipeWriteError("internal-error");
+  if (result.status === "unavailable")
+    throw new RecipeWriteError("infrastructure-unavailable", { cause: result.cause });
+  throw new RecipeWriteError("internal-error", { cause: result.cause });
 }

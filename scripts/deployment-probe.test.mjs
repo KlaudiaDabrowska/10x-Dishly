@@ -239,6 +239,8 @@ test("enqueue failures clean up; failed cleanup is recorded without leaking prov
     assert.deepEqual(await response.json(), { error: "infrastructure_unavailable" });
     assert.equal(bucket.objects.size, cleanupFails ? 1 : 0);
     assert.equal(logs[0].object_deleted, !cleanupFails);
+    assert.equal(logs[0].failed_stage, "queue-send");
+    assert.equal(logs[0].cleanup_failed, Number(cleanupFails));
     assert.ok(!JSON.stringify(logs).includes("secret"));
   }
 });

@@ -13,7 +13,7 @@ interface RpcRow {
 function updateFailure(error: { message?: string } | null): RecipeUpdateResult {
   if (error?.message === "recipe not found") return { status: "not-found" };
   if (error?.message === "recipe conflict") return { status: "conflict" };
-  return { status: "error" };
+  return { status: "error", cause: error };
 }
 
 export async function deleteOwnedRecipe(admin: SupabaseClient, ownerId: string, recipeId: string): Promise<void> {
@@ -21,7 +21,7 @@ export async function deleteOwnedRecipe(admin: SupabaseClient, ownerId: string, 
     p_owner_id: ownerId,
     p_recipe_id: recipeId,
   })) as { data: unknown; error: unknown };
-  if (error) throw new RecipeWriteError("internal-error");
+  if (error) throw new RecipeWriteError("internal-error", { cause: error });
   if (data === false) throw new RecipeWriteError("recipe-not-found");
   if (data !== true) throw new RecipeWriteError("internal-error");
 }
@@ -32,7 +32,9 @@ export function createSupabaseRecipeWritePort(reader: SupabaseClient, admin: Sup
     async findCurrentRecipe(recipeId) {
       const result = await readRecipeDetail(readPort, recipeId);
       if (result.status === "not-found") return { status: "not-found" };
-      if (result.status === "error") return result.reason === "query" ? { status: "unavailable" } : { status: "error" };
+      if (result.status === "error") {
+        return { status: result.reason === "query" ? "unavailable" : "error", cause: result.cause };
+      }
       return {
         status: "ok",
         recipe: {
@@ -57,8 +59,13 @@ export function createSupabaseRecipeWritePort(reader: SupabaseClient, admin: Sup
       })) as unknown as { data: unknown; error: { message?: string } | null };
       if (error) return updateFailure(error);
       if (!Array.isArray(data) || data.length !== 1) return { status: "error" };
-      const row = data[0] as RpcRow;
-      if (typeof row.recipe_id !== "string" || row.recipe_id !== command.recipeId || typeof row.updated_at !== "string")
+      const row = data[0] as RpcRow | null | undefined;
+      if (
+        !row ||
+        typeof row.recipe_id !== "string" ||
+        row.recipe_id !== command.recipeId ||
+        typeof row.updated_at !== "string"
+      )
         return { status: "error" };
       return { status: "ok", recipeId: row.recipe_id, updatedAt: row.updated_at };
     },

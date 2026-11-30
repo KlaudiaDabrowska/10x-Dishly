@@ -10,6 +10,7 @@ import { dashboardImportId } from "@/lib/pdf-processing/dashboard-import";
 import { productImportAvailable } from "@/lib/pdf-validation";
 import { buildRecipeListHref, parseRecipeListSearchParams, readRecipePage } from "@/lib/recipes/read";
 import { createSupabaseRecipeReadPort } from "@/lib/recipes/supabase-read";
+import { dependencyCode, logDiagnostic } from "@/lib/diagnostics";
 import { createClient } from "@/lib/supabase";
 
 const { user } = Astro.locals;
@@ -36,7 +37,15 @@ const firstPageHref =
 
 if (result.status === "invalid-page") Astro.response.status = 404;
 if (result.status === "invalid-filter") Astro.response.status = 400;
-if (result.status === "error") Astro.response.status = 500;
+if (result.status === "error") {
+  Astro.response.status = 500;
+  logDiagnostic({
+    event: "recipe_read_error",
+    operation: "list",
+    reason: result.reason,
+    db_code: dependencyCode("cause" in result ? result.cause : undefined),
+  });
+}
 ---
 
 <Layout title="Twoje przepisy | Dishly" lang="pl">

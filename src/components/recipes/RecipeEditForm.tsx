@@ -1,3 +1,4 @@
+import { OPERATION_ID_HEADER, reportClientFailure } from "@/lib/client-diagnostics";
 import { useEffect, useMemo, useReducer, useRef, useState, type SyntheticEvent } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -109,14 +110,24 @@ export default function RecipeEditForm({ recipe, previewState = "default" }: Pro
     if (interactivePreview) return;
     setStatus("saving");
     setIssues([]);
+    const attemptId = crypto.randomUUID();
     try {
       const response = await fetch(`/api/recipes/${recipe.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [OPERATION_ID_HEADER]: attemptId },
         body: JSON.stringify(recipeEditPayload(draft)),
       });
-      const body = (await responseBody(response)) as { error?: unknown; issues?: unknown } | null;
+      const body = (await responseBody(response)) as {
+        recipeId?: unknown;
+        updatedAt?: unknown;
+        issues?: unknown;
+      } | null;
       if (response.ok) {
+        if (body?.recipeId !== recipe.id || typeof body.updatedAt !== "string" || !body.updatedAt) {
+          reportClientFailure("recipe-edit-response", attemptId);
+          setStatus("failure");
+          return;
+        }
         setStatus("success");
         allowNavigation.current = true;
         window.location.assign(`/dashboard/recipes/${recipe.id}?edited=1`);
@@ -129,6 +140,7 @@ export default function RecipeEditForm({ recipe, previewState = "default" }: Pro
       }
       setStatus(response.status === 409 ? "conflict" : "failure");
     } catch {
+      reportClientFailure("recipe-edit-transport", attemptId);
       setStatus("failure");
     }
   }

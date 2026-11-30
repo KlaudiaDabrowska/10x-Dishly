@@ -1,3 +1,4 @@
+import { dependencyCode, logDiagnostic } from "../diagnostics.ts";
 import { PDF_RECIPE_CONTRACT_VERSION } from "./contracts.ts";
 import type { RecipeCandidate } from "./contracts.ts";
 import type { AccountingRpcClient } from "./import-state.ts";
@@ -108,6 +109,20 @@ export function createValidationService(options: ValidationServiceOptions) {
     return record;
   }
 
+  async function failImport(stage: "recognition" | "record-batch", importId: string): Promise<void> {
+    try {
+      await persistence.failImport(importId);
+    } catch (error) {
+      logDiagnostic({
+        event: "pdf_import_state_error",
+        operation: "fail-import",
+        stage,
+        import_id: importId,
+        db_code: dependencyCode(error instanceof Error ? error.cause : error),
+      });
+    }
+  }
+
   return {
     // Token counting is non-generative. The backend rebuilds batches/digests from the supplied text;
     // nothing the browser claims about batches, digests or cost authorizes spending. The browser
@@ -177,7 +192,7 @@ export function createValidationService(options: ValidationServiceOptions) {
         });
       } catch (error) {
         // Any charge remains held/reconciled in the ledger; the import can no longer be finalized.
-        await persistence.failImport(importId).catch(() => undefined);
+        await failImport("recognition", importId);
         throw error;
       }
       // Another request already claimed this batch; its outcome is not repeatable without a new call.
@@ -225,7 +240,7 @@ export function createValidationService(options: ValidationServiceOptions) {
           candidates: recorded,
         });
       } catch (error) {
-        await persistence.failImport(importId).catch(() => undefined);
+        await failImport("record-batch", importId);
         throw error;
       }
       return { batchIndex: batch.index, invalidCount, candidates };

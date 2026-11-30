@@ -17,7 +17,7 @@ export function createSupabaseRecipeReadPort(client: SupabaseClient): RecipeRead
       if (!isRecord(response)) return { status: "error" };
       const { data, count, error } = response;
       if (isRecord(error) && error.code === "PGRST103") return { status: "range-not-satisfiable" };
-      if (error !== null) return { status: "error" };
+      if (error !== null) return { status: "error", cause: error };
       return { status: "ok", data, count: typeof count === "number" || count === null ? count : null };
     },
     async findRecipe(query) {
