@@ -360,11 +360,12 @@ function assertResponse(
     const other = owner === actorA ? actorB : actorA;
     check(!actual.body.includes(other.email), "another account identity was exposed");
   }
+  const hasCollectionHeading = /<h2\b[^>]*\sid="recipe-list-title"[^>]*>/.test(actual.body);
   if (collection) {
     check(/<html\b[^>]*\blang=(?:"pl"|'pl'|pl)(?:\s|>)/.test(actual.body), "missing dashboard language");
     check(actual.body.includes("<title>Twoje przepisy | Dishly</title>"), "missing collection document title");
     check(/<h1\b[^>]*>\s*Twoje przepisy\s*<\/h1>/.test(actual.body), "missing collection heading");
-    check(actual.body.includes("Twoja kolekcja przepisów"), "missing collection title");
+    check(hasCollectionHeading, "missing collection heading");
     if (collection === "empty") {
       check(actual.body.includes("Nie masz jeszcze zapisanych przepisów"), "missing real empty collection state");
       check(
@@ -396,7 +397,9 @@ function assertResponse(
   }
   if (home) {
     check(
-      /<a\b[^>]*href="\/dashboard"[^>]*>\s*Your recipes\s*<\/a>/.test(actual.body),
+      /<a\b(?:[^>"']|"[^"]*"|'[^']*')*\shref="\/dashboard"(?:[^>"']|"[^"]*"|'[^']*')*>\s*Twoje przepisy\s*<\/a>/.test(
+        actual.body,
+      ),
       "missing collection navigation link",
     );
   }
@@ -417,7 +420,7 @@ function assertResponse(
   }
   if (denied) {
     check(!actual.body.includes(actorA.email) && !actual.body.includes(actorB.email), "account identity was exposed");
-    check(!actual.body.includes("Twoja kolekcja przepisów"), "private collection markup was exposed");
+    check(!hasCollectionHeading, "private collection markup was exposed");
     check(
       !actual.body.includes(fixture.actorA.title) && !actual.body.includes(fixture.actorB.title),
       "recipe title was exposed",
