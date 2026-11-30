@@ -1,31 +1,55 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { URL } from "node:url";
-import { handleRecipePatch } from "../src/lib/recipes/api.ts";
+import { handleRecipeDelete, handleRecipePatch } from "../src/lib/recipes/api.ts";
 import { RecipeEditValidationError, RecipeWriteError } from "../src/lib/recipes/write.ts";
 
 const recipeId = "00000000-0000-4000-8000-000000000001";
 const ownerId = "00000000-0000-4000-8000-000000000099";
 const sentinel = "PRIVATE_RECIPE_SENTINEL_DO_NOT_EXPOSE";
 
-function context({ user = { id: ownerId }, id = recipeId, headers = {}, body = "{}" } = {}) {
+function context({ user = { id: ownerId }, id = recipeId, headers = {}, body = "{}", method = "PATCH" } = {}) {
   const url = new URL(`https://dishly.test/api/recipes/${id}`);
   return {
     locals: { user },
     params: { id },
     url,
     request: new Request(url, {
-      method: "PATCH",
+      method,
       headers: {
         origin: url.origin,
         "sec-fetch-site": "same-origin",
         "content-type": "application/json",
         ...headers,
       },
-      body,
+      body: method === "PATCH" ? body : undefined,
     }),
   };
 }
+
+test("DELETE requires the session and same origin before calling the owner-scoped operation", async () => {
+  const remove = async (owner, id) => assert.deepEqual([owner, id], [ownerId, recipeId]);
+  for (const [options, status] of [
+    [{ user: null }, 401],
+    [{ headers: { origin: "https://foreign.test" } }, 403],
+    [{ id: "invalid" }, 404],
+  ]) {
+    const response = await handleRecipeDelete(context({ method: "DELETE", ...options }), async () =>
+      assert.fail("Unauthorized operation reached the database"),
+    );
+    assert.equal(response.status, status);
+  }
+  const request = context({ method: "DELETE" });
+  const success = await handleRecipeDelete(request, remove);
+  assert.equal(success.status, 204);
+  assert.equal(success.headers.get("cache-control"), "private, no-store");
+  assert.equal(await success.text(), "");
+  const missing = await handleRecipeDelete(request, async () => {
+    throw new RecipeWriteError("recipe-not-found");
+  });
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await responseBody(missing), { error: "recipe-not-found" });
+});
 
 async function responseBody(response) {
   assert.equal(response.headers.get("cache-control"), "private, no-store");

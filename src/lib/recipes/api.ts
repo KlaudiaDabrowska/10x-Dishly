@@ -22,34 +22,41 @@ function privateJson(body: unknown, status: number): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
-function logRecipeFailure(status: number, code: string) {
+function logRecipeFailure(status: number, code: string, action: "edit" | "delete") {
   // Content-free by construction: never log the thrown value, request body, recipe, or database message.
   // eslint-disable-next-line no-console
-  console.error(JSON.stringify({ event: "recipe_edit_error", status, code }));
+  console.error(JSON.stringify({ event: `recipe_${action}_error`, status, code }));
 }
 
-function failure(error: unknown): Response {
+function failure(error: unknown, action: "edit" | "delete"): Response {
   if (error instanceof RecipeEditValidationError)
     return privateJson({ error: "invalid-recipe-edit", issues: error.issues }, 422);
   if (error instanceof RecipeWriteError) {
     if (error.code === "recipe-not-found") return privateJson({ error: error.code }, 404);
     if (error.code === "recipe-conflict") return privateJson({ error: error.code }, 409);
     if (error.code === "infrastructure-unavailable") {
-      logRecipeFailure(503, "infrastructure_unavailable");
+      logRecipeFailure(503, "infrastructure_unavailable", action);
       return privateJson({ error: "infrastructure_unavailable" }, 503);
     }
   }
-  logRecipeFailure(500, "internal-error");
+  logRecipeFailure(500, "internal-error", action);
   return privateJson({ error: "internal-error" }, 500);
 }
 
-export async function handleRecipePatch(context: RecipePatchContext, execute: RecipePatchExecutor): Promise<Response> {
+function authorizeMutation(context: RecipePatchContext): { ownerId: string; recipeId: string } | Response {
   const user = context.locals.user;
   if (!user) return privateJson({ error: "authentication_required" }, 401);
   if (!importMutationIsSameOrigin(context.request, context.url))
     return privateJson({ error: "cross_origin_forbidden" }, 403);
   const recipeId = context.params.id;
   if (!recipeId || !isRecipeId(recipeId)) return privateJson({ error: "recipe-not-found" }, 404);
+  return { ownerId: user.id, recipeId };
+}
+
+export async function handleRecipePatch(context: RecipePatchContext, execute: RecipePatchExecutor): Promise<Response> {
+  const access = authorizeMutation(context);
+  if (access instanceof Response) return access;
+  const { ownerId, recipeId } = access;
   const contentType = context.request.headers.get("content-type") ?? "";
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(contentType.trim()))
     return privateJson({ error: "unsupported-media-type" }, 415);
@@ -64,11 +71,25 @@ export async function handleRecipePatch(context: RecipePatchContext, execute: Re
   }
 
   try {
-    const result = await execute(user.id, recipeId, body, context);
+    const result = await execute(ownerId, recipeId, body, context);
     if (result.recipeId !== recipeId || typeof result.updatedAt !== "string" || result.updatedAt.length === 0)
       throw new RecipeWriteError("internal-error");
     return privateJson({ recipeId: result.recipeId, updatedAt: result.updatedAt }, 200);
   } catch (error) {
-    return failure(error);
+    return failure(error, "edit");
+  }
+}
+
+export async function handleRecipeDelete(
+  context: RecipePatchContext,
+  execute: (ownerId: string, recipeId: string) => Promise<void>,
+): Promise<Response> {
+  const access = authorizeMutation(context);
+  if (access instanceof Response) return access;
+  try {
+    await execute(access.ownerId, access.recipeId);
+    return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    return failure(error, "delete");
   }
 }

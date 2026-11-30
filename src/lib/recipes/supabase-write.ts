@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { readRecipeDetail } from "./read.ts";
 import { createSupabaseRecipeReadPort } from "./supabase-read.ts";
+import { RecipeWriteError } from "./write.ts";
 import type { RecipeUpdateCommand, RecipeUpdateResult, RecipeWritePort } from "./write.ts";
 
 interface RpcRow {
@@ -13,6 +14,16 @@ function updateFailure(error: { message?: string } | null): RecipeUpdateResult {
   if (error?.message === "recipe not found") return { status: "not-found" };
   if (error?.message === "recipe conflict") return { status: "conflict" };
   return { status: "error" };
+}
+
+export async function deleteOwnedRecipe(admin: SupabaseClient, ownerId: string, recipeId: string): Promise<void> {
+  const { data, error } = (await admin.rpc("delete_owned_recipe", {
+    p_owner_id: ownerId,
+    p_recipe_id: recipeId,
+  })) as { data: unknown; error: unknown };
+  if (error) throw new RecipeWriteError("internal-error");
+  if (data === false) throw new RecipeWriteError("recipe-not-found");
+  if (data !== true) throw new RecipeWriteError("internal-error");
 }
 
 export function createSupabaseRecipeWritePort(reader: SupabaseClient, admin: SupabaseClient): RecipeWritePort {

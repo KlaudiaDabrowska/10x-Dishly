@@ -1911,6 +1911,67 @@ test("recipe search keeps multiword tokens in one ingredient and combines filter
   );
 });
 
+test("only the owner can remove a kept recipe from detail, collection and search", async () => {
+  const user = await createUser(`recipe-delete-owner-${randomUUID()}@example.test`);
+  const other = await createUser(`recipe-delete-other-${randomUUID()}@example.test`);
+  const fixture = await productDecisionFixture(user, sha(), "delete-kept.pdf");
+  const kept = await admin().rpc("resolve_pdf_product_decision", {
+    p_owner_id: user.id,
+    p_import_id: fixture.created.importId,
+    p_decision_id: fixture.decisionId,
+    p_action: "keep",
+    p_payload_digest: fixture.decisionDigest,
+    p_recipe: fixture.incomplete,
+  });
+  assert.ifError(kept.error);
+  const recipeId = kept.data[0].decisions[0].recipeId;
+  assert.ok(recipeId);
+
+  const client = await signedIn(user);
+  const deletion = (ownerId) => ({ p_owner_id: ownerId, p_recipe_id: recipeId });
+  const find = () => client.from("recipes").select("id").eq("id", recipeId).maybeSingle();
+  const search = () => client.rpc("search_recipes", { p_category: null, p_ingredient: "water" });
+  const before = await search();
+  assert.ifError(before.error);
+  assert.deepEqual(
+    before.data.map(({ id }) => id),
+    [recipeId],
+  );
+
+  assert.ok((await client.rpc("delete_owned_recipe", deletion(user.id))).error);
+  const foreign = await admin().rpc("delete_owned_recipe", deletion(other.id));
+  assert.ifError(foreign.error);
+  assert.equal(foreign.data, false);
+  const unaffected = await find();
+  assert.ifError(unaffected.error);
+  assert.equal(unaffected.data.id, recipeId);
+  const collection = (await ownRecipes(user)).map(({ id }) => id);
+  assert.ok(collection.includes(recipeId));
+
+  for (const expected of [true, false]) {
+    const removed = await admin().rpc("delete_owned_recipe", deletion(user.id));
+    assert.ifError(removed.error);
+    assert.equal(removed.data, expected);
+  }
+  const detail = await find();
+  assert.ifError(detail.error);
+  assert.equal(detail.data, null);
+  assert.deepEqual(
+    (await ownRecipes(user)).map(({ id }) => id),
+    collection.filter((id) => id !== recipeId),
+  );
+  const filtered = await search();
+  assert.ifError(filtered.error);
+  assert.deepEqual(filtered.data, []);
+  const history = await admin().rpc("get_pdf_product_decisions", {
+    p_owner_id: user.id,
+    p_import_id: fixture.created.importId,
+  });
+  assert.ifError(history.error);
+  assert.equal(history.data[0].recipe_id, recipeId);
+  assert.equal(history.data[0].state, "kept");
+});
+
 test("ingredient-only search includes a kept recipe whose category is missing", async () => {
   const user = await createUser(`recipe-search-null-category-${randomUUID()}@example.test`);
   const fixture = await productDecisionFixture(user, sha(), "null-category.pdf", (candidate) => ({
