@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { scoreFixture } from "./pdf-acceptance.mjs";
 import {
   MAX_ELAPSED_MS,
   assertProductBudget,
@@ -218,6 +219,83 @@ test("record validation rejects all required dishonest-success shapes", () => {
     const value = validRecord();
     mutate(value);
     assert.deepEqual(recordFailures(value), [expected]);
+  }
+});
+
+test("the release gate rejects semantic errors in otherwise successful committed read-back", () => {
+  const topping = { name: "Pear", quantity: "50", unit: "g", sourceText: "50 g Pear" };
+  const base = { name: "Oats", quantity: "100", unit: "g", sourceText: "100 g Oats" };
+  const expected = {
+    title: "Pear oats",
+    category: "breakfast",
+    sourceCategory: null,
+    sourceStart: { page: 1, itemIndex: 0 },
+    pages: [1, 2],
+    ingredientGroups: [
+      { label: "Base", ingredients: [base] },
+      { label: "Topping", ingredients: [topping] },
+    ],
+    instructions: ["Cook the oats.", "Add the pear before serving."],
+    servings: "2",
+    footnotes: ["Serve cold."],
+  };
+  const persisted = {
+    title: expected.title,
+    category: expected.category,
+    source_category: null,
+    source_start_page: 1,
+    source_start_item: 0,
+    source_pages: [1, 2],
+    ingredient_groups: expected.ingredientGroups,
+    instructions: expected.instructions,
+    servings: "2",
+    footnotes: expected.footnotes,
+  };
+  const importRow = { status: "committed", batch_count: 1, results: [{ invalidCount: 0 }] };
+  const ledger = { batches: [{ status: "reconciled" }] };
+  const cases = [
+    ["matching content", { ...persisted, instructions: ["Cook the oats.", "Add the pear\n before serving."] }, []],
+    [
+      "wrong quantity",
+      {
+        ...persisted,
+        ingredient_groups: [
+          expected.ingredientGroups[0],
+          { label: "Topping", ingredients: [{ ...topping, quantity: "5", sourceText: "5 g Pear" }] },
+        ],
+      },
+      ["semantic-mismatch"],
+    ],
+    [
+      "swapped groups",
+      {
+        ...persisted,
+        ingredient_groups: [
+          { label: "Base", ingredients: [topping] },
+          { label: "Topping", ingredients: [base] },
+        ],
+      },
+      ["semantic-mismatch"],
+    ],
+    [
+      "changed preparation",
+      { ...persisted, instructions: ["Cook the oats.", "Add the pear before cooking."] },
+      ["semantic-mismatch"],
+    ],
+    [
+      "missing continuation",
+      { ...persisted, source_pages: [1], instructions: ["Cook the oats."], footnotes: [] },
+      ["semantic-mismatch"],
+    ],
+  ];
+  for (const [name, row, failures] of cases) {
+    const report = productReport(importRow, ledger, [row]);
+    const record = validRecord();
+    record.expectedRecipes = 1;
+    record.outcome.saved = 1;
+    record.outcome.persistedRows = 1;
+    record.semanticBlocking = scoreFixture({ recipes: [expected] }, report).blocking;
+    assert.deepEqual(recordFailures(record), failures, name);
   }
 });
 
