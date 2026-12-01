@@ -1,192 +1,149 @@
-# 10x Astro Starter
+# Dishly
 
-![](./public/template.png)
+Dishly is a private recipe collection for home cooks who keep recipes in PDFs. It turns recipes from text-based PDFs into searchable entries with ingredients, preparation steps, and a reference to the source file and page. The interface is in Polish.
 
-A modern, opinionated starter template for building fast, accessible web applications.
+## Features
 
-## Tech Stack
+- **Private accounts and collections** with email/password registration, sign-in, and sign-out.
+- **Recipe browsing** with pagination and combined category and ingredient filters.
+- **Recipe details and corrections** for titles, ingredient groups, ingredient text, and preparation steps. Saved recipes can also be deleted after confirmation.
+- **PDF import** when enabled. Complete recipes are saved automatically. Users can review and keep or discard incomplete candidates. Imports deduplicate recipes by source identity within the owner's collection.
 
-- [Astro](https://astro.build/) v7 - Modern web framework with server-first rendering
-- [React](https://react.dev/) v19 - UI library for interactive components
-- [TypeScript](https://www.typescriptlang.org/) v6 - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
-- [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
+## Tech stack
 
-## Prerequisites
+| Layer                | Technologies                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Web application      | Astro 7 with server rendering, React 19 for interactive islands, and TypeScript 6         |
+| UI                   | Tailwind CSS 4, local shadcn/ui-style components, and Lucide icons                        |
+| Identity and data    | Supabase Auth, PostgreSQL 17 in local development, SQL migrations, and row-level security |
+| PDF processing       | PDF.js in the browser and the OpenAI Responses API for structured recipe extraction       |
+| Runtime and delivery | Cloudflare Workers, Wrangler, and GitHub Actions                                          |
+| Quality checks       | Node.js test runner, Playwright with Chromium, ESLint, and Prettier                       |
 
-- Node.js v22.14.0 (as specified in `.nvmrc`)
-- npm (comes with Node.js)
+## Architecture
 
-## Getting Started
+Astro renders pages and handles API routes on the web Worker. Middleware looks up the current user through Supabase Auth with a request-scoped, cookie-backed client. Signed-in reads use PostgreSQL row-level security. Sensitive recipe writes validate the session and request origin before calling owner-scoped database functions with a server-only credential. Edits use a timestamp check to detect concurrent changes.
 
-1. Clone the repository:
+The browser reads PDF text and layout with PDF.js and sends bounded batches to authenticated import endpoints. The server calls OpenAI for extraction, validates the results, and records import state and usage in PostgreSQL. Pending incomplete candidates remain in the active browser tab until resolved.
+
+```mermaid
+flowchart LR
+    Browser["Browser · Astro pages, React, PDF.js"]
+    Web["Cloudflare web Worker · Astro SSR and API"]
+    Data["Supabase · Auth and PostgreSQL"]
+    OpenAI["OpenAI Responses API"]
+    Browser -->|"Session cookies and PDF text batches"| Web
+    Web -->|"Auth, owner-scoped queries and writes"| Data
+    Web -->|"Bounded extraction requests"| OpenAI
+```
+
+The deployment also includes a separate Queue/R2 consumer for infrastructure diagnostics. Recipe extraction runs through the web Worker's import endpoints. See [contract surfaces](docs/reference/contract-surfaces.md) for request, authorization, and data invariants.
+
+## Project structure
+
+| Path                                                  | Purpose                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| [`src/pages/`](src/pages/)                            | Public and protected pages, plus HTTP API routes               |
+| [`src/components/`](src/components/)                  | Astro views, React islands, and shared UI                      |
+| [`src/lib/`](src/lib/)                                | Supabase access, recipe logic, PDF processing, and diagnostics |
+| [`supabase/`](supabase/)                              | Local Supabase configuration and versioned SQL migrations      |
+| [`workers/pdf-consumer/`](workers/pdf-consumer/)      | Cloudflare Queue/R2 diagnostic consumer                        |
+| [`scripts/`](scripts/) and [`tests/e2e/`](tests/e2e/) | Test suites, deployment tooling, and browser scenarios         |
+| [`tools/ui-preview/`](tools/ui-preview/)              | Isolated UI fixtures with no backend credentials               |
+| [`.github/workflows/`](.github/workflows/)            | Validation, preview uploads, and production releases           |
+
+## Getting started
+
+Use Git, **Node.js 24** with npm, and a running Docker engine for local Supabase. Node.js 24 matches CI. The repository also contains a legacy `.nvmrc` pin of 22.14.0. Use the npm-installed Supabase CLI and Wrangler from the lockfile.
+
+1. Clone the repository, install dependencies, and start Supabase.
+
+   ```bash
+   git clone https://github.com/KlaudiaDabrowska/10x-Dishly.git
+   cd 10x-Dishly
+   npm ci
+   npx --no-install supabase start
+   cp .env.example .env
+   ```
+
+2. Fill in `SUPABASE_URL`, `SUPABASE_KEY`, and `SUPABASE_SECRET_KEY` in `.env`. Run `npx --no-install supabase status -o env` to see the local variable names listed below and their values. For test fixtures, also set `SUPABASE_DB_URL`. Leave PDF import disabled for a setup without an OpenAI key.
+
+3. Start Astro and open the URL printed in the terminal, usually `http://localhost:4321`.
+
+   ```bash
+   npm run dev
+   ```
+
+4. Register a local account at `/auth/signup`, then sign in at `/auth/signin`. The checked-in local Supabase configuration has email confirmation disabled. The collection opens at `/dashboard`. To test a real PDF import, enable the product flag and add an OpenAI API key, then restart Astro.
+
+The local API, Postgres, and Studio use ports **54321**, **54322**, and **54323** respectively. Stop the local stack with `npx --no-install supabase stop` when you finish.
+
+### Environment variables
+
+Use the checked-in [`.env.example`](.env.example) as a template. Application settings are declared as server-only in [`astro.config.mjs`](astro.config.mjs). Keep account credentials and keys in an ignored local file or in the deployment secret store.
+
+| Variable                                                 | Purpose                                                                                                                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SUPABASE_URL`                                           | Supabase API URL. Use `API_URL` from local CLI output.                                                                                                                                                             |
+| `SUPABASE_KEY`                                           | Publishable key for Auth and session-bound queries. Use `PUBLISHABLE_KEY` locally.                                                                                                                                 |
+| `SUPABASE_SECRET_KEY`                                    | Server-only credential for privileged recipe mutations and import persistence. Use `SECRET_KEY`, or the CLI's `SERVICE_ROLE_KEY` fallback.                                                                         |
+| `OPENAI_API_KEY`                                         | Server-only provider credential needed to create and process real PDF imports.                                                                                                                                     |
+| `PDF_IMPORT_ENABLED`                                     | Set to `true` to allow creation of product PDF imports when the required infrastructure is configured. Defaults to disabled.                                                                                       |
+| `PDF_VALIDATION_ENABLED`, `PDF_VALIDATION_EVALUATOR_IDS` | Enable the separate PDF evaluation flow and restrict it to a comma-separated list of Supabase user IDs. Leave unset for normal development.                                                                        |
+| `DEPLOYMENT_ENV`, `DEPLOY_PROBE_TOKEN`                   | Wrangler sets the deployment environment. The probe token protects the operational endpoint and is required by the production Worker configuration. Use a dedicated local-only value for the built-Worker preview. |
+| `SUPABASE_DB_URL`                                        | Local Postgres URL from `DB_URL` for smoke and browser fixtures.                                                                                                                                                   |
+| `E2E_USERNAME`, `E2E_PASSWORD`                           | Credentials for a dedicated account in local Supabase used by Playwright. Create it through local sign-up or local Supabase before running browser tests.                                                          |
+
+### Database
+
+The existing [Supabase configuration](supabase/config.toml) and [migrations](supabase/migrations/) are ready to use. A fresh local Supabase startup applies the SQL migrations. They define recipes, owner-scoped import and batch state, incomplete-recipe decisions, and usage and budget records for PDF processing. Recipe search uses a generated ingredient index, and database policies and functions enforce ownership. Apply pending migrations to the target database before releasing application code that depends on them.
+
+## Build and test
+
+| Command                                                   | Purpose                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run dev`                                             | Run the application in development mode.                                                         |
+| `npm run dev:ui`                                          | Open the isolated component and screen fixtures on port 4322.                                    |
+| `npm run build`                                           | Build the web Worker and the separate PDF reader inspection bundle.                              |
+| `npm run build:preview`                                   | Build the isolated PR variant.                                                                   |
+| `npm run lint` and `npx --no-install astro check`         | Run ESLint, the UI contract check, and Astro type diagnostics.                                   |
+| `npm run test:recipes`                                    | Verify recipe reads, filters, edits, and API contracts.                                          |
+| `npm run test:pdf`                                        | Verify PDF processing, limits, usage accounting, and import contracts using deterministic tests. |
+| `npm run test:security` and `npm run test:client-privacy` | Check HTTP security contracts and the client privacy scanner.                                    |
+| `npm run test:pdf:db`                                     | Run integration tests in a separate temporary Supabase project. Requires Docker.                 |
+
+For end-to-end testing, keep local Supabase running and set `SUPABASE_DB_URL`, `E2E_USERNAME`, and `E2E_PASSWORD` in `.env`. Add a dedicated local-only `DEPLOY_PROBE_TOKEN` for the Worker configuration. Stop any app instance already on port 4321 to make Playwright start its own built Worker.
 
 ```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
+npx --no-install playwright install chromium
+npx --no-install playwright test
 ```
 
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Set up Supabase and configure environment variables — see [Supabase Configuration](#supabase-configuration) below.
-
-4. Create a `.dev.vars` file for local Cloudflare dev secrets:
-
-```bash
-cp .env.example .dev.vars
-```
-
-5. Run the development server:
-
-```bash
-npm run dev
-```
-
-## Available Scripts
-
-- `npm run dev` - Start development server (Cloudflare workerd runtime)
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint with type-checked rules
-- `npm run lint:fix` - Auto-fix ESLint issues
-- `npm run format` - Run Prettier
-- `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
-
-## Project Structure
-
-```md
-.
-├── src/
-│ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
-│ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
-├── wrangler.jsonc # Cloudflare Workers config
-```
-
-## Supabase Configuration
-
-This project uses [Supabase](https://supabase.com/) for authentication. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
-
-### First-time setup (local, no cloud project needed)
-
-Requires [Docker](https://www.docker.com/) and ~7 GB RAM.
-
-1. Create your `.env` file:
-
-```bash
-cp .env.example .env
-```
-
-2. Initialize the local Supabase project (creates a `supabase/` config folder):
-
-```bash
-npx supabase init
-```
-
-3. Start the local stack (downloads Docker images on first run):
-
-```bash
-npx supabase start
-```
-
-4. Copy the credentials printed by the CLI into your `.env` and `.dev.vars`:
-
-```
-SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_KEY=<anon key from CLI output>
-```
-
-5. To stop the stack when done:
-
-```bash
-npx supabase stop
-```
-
-The local Studio UI is available at `http://localhost:54323`.
-
-No database tables or migrations are required — this project uses Supabase Auth's built-in `auth.users` table only.
-
-### Using a cloud Supabase project instead
-
-If you prefer to use a hosted Supabase project, add these variables to your `.env` and `.dev.vars` files:
-
-| Variable       | Description                                                |
-| -------------- | ---------------------------------------------------------- |
-| `SUPABASE_URL` | Project URL from Supabase dashboard → Settings → API       |
-| `SUPABASE_KEY` | `anon` public key from Supabase dashboard → Settings → API |
-
-```
-SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_KEY=<anon-key>
-```
-
-### Email confirmation in local development
-
-By default Supabase requires email confirmation before a user can sign in. To skip this during local development:
-
-1. Open the Supabase dashboard for your project
-2. Go to **Authentication → Email → Confirm email**
-3. Toggle it **off**
-
-Users can then sign in immediately after sign-up without clicking a confirmation link.
-
-### Auth routes
-
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
-
-Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
-
-## Deployment
-
-This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/).
-
-1. Build the project:
+Playwright signs in with the dedicated account and exercises combined filters, editing, and deletion. For the HTTP smoke checks, use the same local `.env` and start the built Worker in one terminal.
 
 ```bash
 npm run build
+npm run prepare:smoke-worker
+npm run preview:worker -- --host 127.0.0.1 --port 4321 --env-file .env
 ```
 
-2. Deploy with Wrangler:
+In another terminal, with the local database and Worker running:
 
 ```bash
-npx wrangler deploy
+BASE_URL=http://127.0.0.1:4321 node --env-file=.env scripts/smoke.mjs
+BASE_URL=http://127.0.0.1:4321 node --env-file=.env scripts/pdf-product-http.mjs
 ```
 
-Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or via `npx wrangler secret put`.
+The first smoke check covers account isolation, authentication, and recipe reads and mutations. The second uses a deterministic extraction fixture to check PDF import recovery through HTTP. Both scripts require local services.
 
-## Smoke test
+## CI/CD and deployment
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the whole auth flow (sign-up, sign-in, protected page, sign-out) over HTTP. Run it against the dev server or the production preview after dependency upgrades:
+- [**CI**](.github/workflows/ci.yml) runs on pushes and pull requests targeting `main`. Validation checks types, lint, test suites, built assets, and deployment configuration. The smoke job starts local Supabase and runs database integration, Playwright, and built-Worker HTTP checks.
+- **Pull request previews** are uploaded for eligible same-repository PRs after validation and smoke pass. The preview Worker has no production secrets, database access, or Queue/R2 bindings.
+- [**Deploy production**](.github/workflows/deploy.yml) is manually dispatched from `main` with a full commit SHA from that branch's history. It reruns CI on the selected commit, then publishes the diagnostic consumer followed by the web Worker. GitHub's `production` environment supplies Cloudflare deployment credentials. The publish script checks that the web Worker already has its required runtime secrets. The workflow summary records deployed versions and the web URL.
 
-```bash
-npm run dev            # or: npm run build && npm run preview
-BASE_URL=http://localhost:4321 npm run smoke
-```
+Deployment expects the Queue, dead-letter queue, and R2 bucket declared in the [web](wrangler.jsonc) and [consumer](workers/pdf-consumer/wrangler.jsonc) configurations to exist. The production and preview upload jobs read `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from their respective GitHub environments. Configure the application secrets separately on the production Worker. Database migrations are managed separately from Worker deployment.
 
-It needs a reachable Supabase instance (local or cloud) with email confirmation disabled.
+## Project status
 
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
-
-## CI
-
-GitHub Actions runs two jobs on every push and PR to `master`:
-
-- **ci** — lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
-
-## License
-
-MIT
+The repository implements the private collection and a deployment-gated PDF import flow. The current reader requires extractable PDF text and caps files at 20 MB and 115 pages. Image-only scans require text extraction before import. Import availability depends on the environment, feature flag, and provider credentials.
