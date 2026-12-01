@@ -1,4 +1,5 @@
 ---
+import DashboardView from "@/components/dashboard/DashboardView.astro";
 import RecipeBreadcrumb from "@/components/dashboard/RecipeBreadcrumb.astro";
 import Layout from "@/layouts/Layout.astro";
 import RecipeImportPanel from "@/components/pdf-processing/RecipeImportPanel";
@@ -10,26 +11,20 @@ const available = productImportAvailable();
 ---
 
 <Layout title={`${title} | Dishly`} lang="pl">
-  <main class="bg-background px-4 py-8 text-foreground sm:py-12">
-    <div class="mx-auto w-full max-w-4xl">
-      <RecipeBreadcrumb current={title} />
-      <header class="flex flex-col gap-2">
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-        <p class="text-sm text-muted-foreground">
-          Dodaj kompletne przepisy automatycznie i zdecyduj, co zrobić z niekompletnymi.
-        </p>
-      </header>
-
-      {available ? (
-        <RecipeImportPanel client:load />
-      ) : (
-        <Card className="mt-8 text-center">
-          <CardHeader>
-            <CardTitle>Import PDF jest teraz niedostępny</CardTitle>
-            <CardDescription>Spróbuj ponownie później.</CardDescription>
-          </CardHeader>
-        </Card>
-      )}
-    </div>
-  </main>
+  <DashboardView
+    title={title}
+    description="Dodaj kompletne przepisy automatycznie i zdecyduj, co zrobić z niekompletnymi."
+  >
+    <RecipeBreadcrumb slot="navigation" current={title} />
+    {available ? (
+      <RecipeImportPanel client:load />
+    ) : (
+      <Card className="text-center">
+        <CardHeader>
+          <CardTitle>Import PDF jest teraz niedostępny</CardTitle>
+          <CardDescription>Spróbuj ponownie później.</CardDescription>
+        </CardHeader>
+      </Card>
+    )}
+  </DashboardView>
 </Layout>
