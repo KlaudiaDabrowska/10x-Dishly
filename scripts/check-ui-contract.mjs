@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 const files = [
   "src/pages/auth/signin.astro",
   "src/pages/auth/signup.astro",
+  "src/pages/auth/confirm-email.astro",
   "src/components/auth/AuthView.astro",
   "src/components/auth/FormField.tsx",
   "src/components/auth/PasswordToggle.tsx",
@@ -18,6 +19,7 @@ const files = [
   "src/components/recipes/RecipeDeleteAction.astro",
   "src/pages/dashboard.astro",
   "src/pages/dashboard/recipes/[id].astro",
+  "src/pages/dashboard/recipes/[id]/edit.astro",
   "src/components/dashboard/DashboardView.astro",
   "src/components/dashboard/ImportOutcomeFeedback.tsx",
   "src/components/pdf-processing/ImportOutcomeBanner.tsx",
@@ -27,6 +29,8 @@ const files = [
   "src/components/recipes/RecipeFilters.astro",
   "src/components/recipes/RecipeList.astro",
   "src/pages/dashboard/import.astro",
+  "src/pages/dashboard/pdf-validation.astro",
+  "src/components/pdf-processing/PdfValidationPanel.tsx",
 ];
 
 const palette =

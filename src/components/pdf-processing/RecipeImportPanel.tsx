@@ -69,7 +69,7 @@ export default function RecipeImportPanel() {
   }
 
   return (
-    <div className="mt-8 grid gap-6">
+    <div className="grid gap-6">
       <Alert role="status">
         <Info aria-hidden="true" />
         <AlertTitle>Jak działa import</AlertTitle>

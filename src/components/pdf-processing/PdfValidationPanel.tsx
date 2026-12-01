@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { ClipboardCopy, Download, FileText, Loader2, XCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useClientImport } from "@/lib/pdf-processing/client-import";
 import type {
@@ -268,139 +270,161 @@ export default function PdfValidationPanel() {
   }
 
   return (
-    <div className="mt-8 space-y-6">
-      <section className="rounded-2xl border border-white/10 bg-white/10 p-5 text-sm text-blue-100/80 backdrop-blur-xl sm:p-6">
-        <h2 className="text-base font-semibold text-white">How your PDF is processed</h2>
-        <p className="mt-2">
-          The PDF file is read on this device and is not uploaded. Its extracted text is sent to our server and to the
-          OpenAI API (model gpt-5.4-mini) to recognize recipes. Requests use store=false and OpenAI does not use API
-          data for training by default, but this is not zero retention: OpenAI may keep request data for up to 30 days
-          for abuse monitoring (with legal exceptions) and separately for prompt caching.
-        </p>
-        <p className="mt-2">
-          Only complete recipes are saved automatically. Incomplete results are shown below for evaluation and are not
-          saved. Closing the tab cancels on a best-effort basis; recognition already sent can still incur cost.
-        </p>
-      </section>
+    <div lang="en" className="grid gap-6">
+      <Card>
+        <CardContent className="text-muted-foreground text-sm">
+          <h2 className="text-foreground text-base font-semibold">How your PDF is processed</h2>
+          <p className="mt-2">
+            The PDF file is read on this device and is not uploaded. Its extracted text is sent to our server and to the
+            OpenAI API (model gpt-5.4-mini) to recognize recipes. Requests use store=false and OpenAI does not use API
+            data for training by default, but this is not zero retention: OpenAI may keep request data for up to 30 days
+            for abuse monitoring (with legal exceptions) and separately for prompt caching.
+          </p>
+          <p className="mt-2">
+            Only complete recipes are saved automatically. Incomplete results are shown below for evaluation and are not
+            saved. Closing the tab cancels on a best-effort basis; recognition already sent can still incur cost.
+          </p>
+        </CardContent>
+      </Card>
 
-      <section className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-xl sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-            <FileText className="size-4" />
-            Select PDF
-            <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={busy} onChange={onFile} />
-          </label>
-          {busy && (
-            <Button type="button" variant="destructive" className="min-h-11" onClick={() => void importFlow.cancel()}>
-              <XCircle /> Cancel
+      <Card>
+        <CardContent>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button
+              asChild
+              className={
+                busy ? "pointer-events-none opacity-50" : "has-focus-visible:ring-ring has-focus-visible:ring-2"
+              }
+            >
+              <label aria-disabled={busy}>
+                <FileText aria-hidden="true" />
+                Select PDF
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="sr-only"
+                  disabled={busy}
+                  onChange={onFile}
+                />
+              </label>
             </Button>
-          )}
-          {!busy && stage !== "idle" && (
-            <Button type="button" variant="secondary" className="min-h-11" onClick={reset}>
-              Dismiss result
-            </Button>
-          )}
-        </div>
-        <p className="mt-4 flex items-center gap-2 text-sm text-white" role="status" aria-live="polite">
-          {busy && <Loader2 className="size-4 animate-spin" />}
-          {STAGE_LABELS[stage]}
-          {stage === "recognizing" && progress && ` Batch ${progress.done}/${progress.total}.`}
-        </p>
-        {error && <p className="mt-2 text-sm text-red-200">Error: {error}</p>}
-        {importId && <p className="mt-1 text-xs break-all text-blue-100/50">Import {importId}</p>}
-        {elapsedMs !== null && <p className="mt-1 text-xs text-blue-100/70">Elapsed: {seconds(elapsedMs)}</p>}
-        {runRecord && !busy && (
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button type="button" variant="secondary" className="min-h-11" onClick={() => void copyRunRecord()}>
-              <ClipboardCopy /> Copy run record
-            </Button>
-            <Button type="button" variant="secondary" className="min-h-11" onClick={downloadRunRecord}>
-              <Download /> Download run record
-            </Button>
-            {copied && (
-              <span className="text-xs text-blue-100/70" role="status">
-                {copied === "copied" ? "Run record copied." : "Copy failed; use Download instead."}
-              </span>
+            {busy && (
+              <Button type="button" variant="destructive" onClick={() => void importFlow.cancel()}>
+                <XCircle /> Cancel
+              </Button>
+            )}
+            {!busy && stage !== "idle" && (
+              <Button type="button" variant="secondary" onClick={reset}>
+                Dismiss result
+              </Button>
             )}
           </div>
-        )}
-        {runRecord && !busy && (
-          <p className="mt-2 text-xs text-blue-100/50">
-            The run record contains timings, counts, the file fingerprint and device details only; no PDF text or recipe
-            content.
+          <p className="text-foreground mt-4 flex items-center gap-2 text-sm" role="status" aria-live="polite">
+            {busy && <Loader2 className="size-4 animate-spin" />}
+            {STAGE_LABELS[stage]}
+            {stage === "recognizing" && progress && ` Batch ${progress.done}/${progress.total}.`}
           </p>
-        )}
-      </section>
-
-      {outcome && (
-        <section className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-xl sm:p-6">
-          <h2 className="text-base font-semibold text-white">Confirmed outcome ({outcome.status})</h2>
-          <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
-            <div>
-              <dt className="text-xs text-blue-100/70">Newly saved</dt>
-              <dd className="text-2xl font-bold text-white">{outcome.saved}</dd>
+          {error && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertDescription className="wrap-anywhere">Error: {error}</AlertDescription>
+            </Alert>
+          )}
+          {importId && <p className="text-muted-foreground mt-1 text-xs break-all">Import {importId}</p>}
+          {elapsedMs !== null && <p className="text-muted-foreground mt-1 text-xs">Elapsed: {seconds(elapsedMs)}</p>}
+          {runRecord && !busy && (
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Button type="button" variant="secondary" onClick={() => void copyRunRecord()}>
+                <ClipboardCopy /> Copy run record
+              </Button>
+              <Button type="button" variant="secondary" onClick={downloadRunRecord}>
+                <Download /> Download run record
+              </Button>
+              {copied && (
+                <span className="text-muted-foreground text-xs" role="status">
+                  {copied === "copied" ? "Run record copied." : "Copy failed; use Download instead."}
+                </span>
+              )}
             </div>
-            <div>
-              <dt className="text-xs text-blue-100/70">Already saved</dt>
-              <dd className="text-2xl font-bold text-white">{outcome.alreadySaved}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-blue-100/70">Not saved</dt>
-              <dd className="text-2xl font-bold text-white">{outcome.pending}</dd>
-            </div>
-          </dl>
-          {outcome.status === "committed" && (
-            <p className="mt-3 text-xs text-blue-100/70">
-              {outcome.readBack
-                ? "Saved recipes were read back from your collection."
-                : "Saved recipes could not be read back; check your collection."}{" "}
-              These counts cover recognized recipes only; this check cannot prove that every recipe in the PDF was
-              found.
+          )}
+          {runRecord && !busy && (
+            <p className="text-muted-foreground mt-2 text-xs">
+              The run record contains timings, counts, the file fingerprint and device details only; no PDF text or
+              recipe content.
             </p>
           )}
-        </section>
+        </CardContent>
+      </Card>
+
+      {outcome && (
+        <Card>
+          <CardContent>
+            <h2 className="text-foreground text-base font-semibold">Confirmed outcome ({outcome.status})</h2>
+            <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
+              <div>
+                <dt className="text-muted-foreground text-xs">Newly saved</dt>
+                <dd className="text-foreground text-2xl font-bold">{outcome.saved}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-xs">Already saved</dt>
+                <dd className="text-foreground text-2xl font-bold">{outcome.alreadySaved}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-xs">Not saved</dt>
+                <dd className="text-foreground text-2xl font-bold">{outcome.pending}</dd>
+              </div>
+            </dl>
+            {outcome.status === "committed" && (
+              <p className="text-muted-foreground mt-3 text-xs">
+                {outcome.readBack
+                  ? "Saved recipes were read back from your collection."
+                  : "Saved recipes could not be read back; check your collection."}{" "}
+                These counts cover recognized recipes only; this check cannot prove that every recipe in the PDF was
+                found.
+              </p>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {pending.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-base font-semibold text-white">Incomplete results (not saved)</h2>
+          <h2 className="text-foreground text-base font-semibold">Incomplete results (not saved)</h2>
           {pending.map((item) => (
-            <article
-              key={`${item.batchIndex}:${item.candidateIndex}`}
-              className="rounded-2xl border border-amber-200/30 bg-white/10 p-4 text-sm text-blue-100/90 backdrop-blur-xl"
-            >
-              <h3 className="font-semibold break-words text-white">{item.candidate.title ?? "(no title)"}</h3>
-              <p className="text-xs text-blue-100/60">Pages {item.candidate.pages.join(", ")}</p>
-              <ul className="mt-2 list-disc pl-5 text-amber-100">
-                {item.explanations.map((text) => (
-                  <li key={text}>{text}</li>
+            <Card key={`${item.batchIndex}:${item.candidateIndex}`}>
+              <CardContent className="text-sm">
+                <h3 className="text-foreground font-semibold break-words">{item.candidate.title ?? "(no title)"}</h3>
+                <p className="text-muted-foreground text-xs">Pages {item.candidate.pages.join(", ")}</p>
+                <ul className="text-muted-foreground mt-2 list-disc pl-5">
+                  {item.explanations.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+                {item.candidate.ingredientGroups.map((group, groupIndex) => (
+                  <div key={groupIndex} className="mt-2">
+                    {group.label && <p className="text-foreground font-medium">{group.label}</p>}
+                    <ul className="list-disc pl-5">
+                      {group.ingredients.map((ingredient, index) => (
+                        <li key={index} className="break-words">
+                          {ingredient.sourceText}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
-              {item.candidate.ingredientGroups.map((group, groupIndex) => (
-                <div key={groupIndex} className="mt-2">
-                  {group.label && <p className="font-medium text-white">{group.label}</p>}
-                  <ul className="list-disc pl-5">
-                    {group.ingredients.map((ingredient, index) => (
+                {item.candidate.instructions.length > 0 && (
+                  <ol className="mt-2 list-decimal pl-5">
+                    {item.candidate.instructions.map((step, index) => (
                       <li key={index} className="break-words">
-                        {ingredient.sourceText}
+                        {step}
                       </li>
                     ))}
-                  </ul>
-                </div>
-              ))}
-              {item.candidate.instructions.length > 0 && (
-                <ol className="mt-2 list-decimal pl-5">
-                  {item.candidate.instructions.map((step, index) => (
-                    <li key={index} className="break-words">
-                      {step}
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {item.warnings.length > 0 && (
-                <p className="mt-2 text-xs break-words text-blue-100/60">Warnings: {item.warnings.join(", ")}</p>
-              )}
-            </article>
+                  </ol>
+                )}
+                {item.warnings.length > 0 && (
+                  <p className="text-muted-foreground mt-2 text-xs break-words">Warnings: {item.warnings.join(", ")}</p>
+                )}
+              </CardContent>
+            </Card>
           ))}
         </section>
       )}
