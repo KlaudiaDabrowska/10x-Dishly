@@ -1816,6 +1816,36 @@ test("recipe search matches tomato forms without substitutions and stays owner s
   assert.ok((await admin().rpc("search_recipes", { p_category: null, p_ingredient: "pomidor" })).error);
 });
 
+test("recipe search matches common Polish ingredient inflections in both directions", async () => {
+  const user = await createUser(`recipe-search-inflections-${randomUUID()}@example.test`);
+  const id = randomUUID();
+  seedSearchRecipe({
+    id,
+    importId: randomUUID(),
+    ownerId: user.id,
+    fingerprint: sha(),
+    title: "Vegetable soup",
+    createdAt: "2026-11-24T00:00:00Z",
+    ingredientNames: ["czerwonej cebuli", "czosnek", "marchewki", "ziemniaków", "papryką", "jajka"],
+  });
+
+  const client = await signedIn(user);
+  for (const ingredient of ["cebula", "cebule", "czosnku", "marchewka", "ziemniak", "papryka", "jajko"]) {
+    const result = await client.rpc("search_recipes", { p_ingredient: ingredient });
+    assert.ifError(result.error);
+    assert.deepEqual(
+      result.data.map((recipe) => recipe.id),
+      [id],
+      ingredient,
+    );
+  }
+  for (const ingredient of ["cebulka", "szalotka", "paprykarz", "cebula czosnek"]) {
+    const result = await client.rpc("search_recipes", { p_ingredient: ingredient });
+    assert.ifError(result.error);
+    assert.deepEqual(result.data, [], ingredient);
+  }
+});
+
 test("the tomato rule normalizes only the approved noun and adjective endings", async () => {
   const user = await createUser(`recipe-search-tomato-family-${randomUUID()}@example.test`);
   const id = randomUUID();
