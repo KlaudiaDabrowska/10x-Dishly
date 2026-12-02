@@ -18,14 +18,14 @@ const reviewSchema = z.strictObject({
 async function main() {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    console.error("Brakuje OPENROUTER_API_KEY.");
+    process.stderr.write("Brakuje OPENROUTER_API_KEY.\n");
     process.exitCode = 1;
     return;
   }
 
   const diff = (await text(process.stdin)).trimEnd();
   if (!diff.trim()) {
-    console.error("Podaj git diff przez stdin.");
+    process.stderr.write("Podaj git diff przez stdin.\n");
     process.exitCode = 1;
     return;
   }
@@ -48,12 +48,12 @@ async function main() {
   });
   const usage = finalStep.providerMetadata?.openrouter.usage;
   const costUsd = typeof usage === "object" && usage !== null && "cost" in usage ? usage.cost : null;
-  console.log(JSON.stringify({ model: finalStep.response.modelId, costUsd, ...output }, null, 2));
+  process.stdout.write(JSON.stringify({ model: finalStep.response.modelId, costUsd, ...output }, null, 2) + "\n");
 }
 
 main().catch((error: unknown) => {
   const status = APICallError.isInstance(error) ? error.statusCode : undefined;
   const cause = error instanceof Error ? error.name : "UnknownError";
-  console.error(`Review nie powiodło się (${status ?? cause}).`);
+  process.stderr.write(`Review nie powiodło się (${status ?? cause}).\n`);
   process.exitCode = 1;
 });
