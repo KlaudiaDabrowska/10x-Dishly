@@ -27,8 +27,14 @@ runs:
           echo 'Pull request head changed before review. Skipping this run.'
           exit 0
         fi
+        # Keep generated dependency inventories from crowding the source changes out of the review.
+        lockfile='tools/code-reviewer/package-lock.json'
         git diff --no-ext-diff --no-textconv --submodule=short \
-          "$PR_BASE...$PR_HEAD" -- > "$review_dir/pr.diff"
+          "$PR_BASE...$PR_HEAD" -- . ":(exclude)$lockfile" > "$review_dir/pr.diff"
+        lockfile_stat=$(git diff --stat "$PR_BASE...$PR_HEAD" -- "$lockfile")
+        if [[ -n "$lockfile_stat" ]]; then
+          printf '\nGenerated lockfile (statistics only):\n%s\n' "$lockfile_stat" >> "$review_dir/pr.diff"
+        fi
         if [[ ! -s "$review_dir/pr.diff" ]]; then
           echo 'No changes to review.'
           exit 0
