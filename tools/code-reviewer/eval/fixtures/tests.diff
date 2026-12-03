@@ -1,0 +1,32 @@
+diff --git a/src/domain/import/fetch-document.ts b/src/domain/import/fetch-document.ts
+--- a/src/domain/import/fetch-document.ts
++++ b/src/domain/import/fetch-document.ts
+@@ -1,7 +1,12 @@
+ export class TransientFetchError extends Error {}
+ type ImportDocument = { id: string };
+ 
+ // Approved Dishly import contract: retry a transient document-fetch failure once.
+ export async function fetchImportDocument(fetchDocument: () => Promise<ImportDocument>) {
+-  return fetchDocument();
++  try {
++    return await fetchDocument();
++  } catch (error) {
++    if (!(error instanceof TransientFetchError)) throw error;
++    return fetchDocument();
++  }
+ }
+diff --git a/src/domain/import/fetch-document.test.ts b/src/domain/import/fetch-document.test.ts
+--- a/src/domain/import/fetch-document.test.ts
++++ b/src/domain/import/fetch-document.test.ts
+@@ -1,9 +1,10 @@
+ import { expect, it, vi } from "vitest";
+ import { fetchImportDocument } from "./fetch-document";
+ 
+ const document = { id: "synthetic" };
+ // This is the entire automated coverage for fetchImportDocument in the synthetic repository.
+-it("returns the fetched document", async () => {
++it("returns the fetched document on the first attempt", async () => {
+   const fetchDocument = vi.fn().mockResolvedValue(document);
+   expect(await fetchImportDocument(fetchDocument)).toEqual(document);
++  expect(fetchDocument).toHaveBeenCalledTimes(1);
+ });

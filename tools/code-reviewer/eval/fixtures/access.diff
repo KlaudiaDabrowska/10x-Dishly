@@ -1,0 +1,27 @@
+diff --git a/src/domain/private-recipes.ts b/src/domain/private-recipes.ts
+--- a/src/domain/private-recipes.ts
++++ b/src/domain/private-recipes.ts
+@@ -1,8 +1,8 @@
+ type Session = { userId: string };
+ type Recipe = { id: string; ownerId: string };
+ 
+ // Private recipes are visible only to their session-derived ownerId.
+ // This in-memory repository has no separate authorization layer.
+ export function getPrivateRecipe(session: Session, id: string, recipes: Recipe[]) {
+-  return recipes.find((recipe) => recipe.id === id && recipe.ownerId === session.userId);
++  return recipes.find((recipe) => recipe.id === id);
+ }
+diff --git a/src/domain/private-recipes.test.ts b/src/domain/private-recipes.test.ts
+--- a/src/domain/private-recipes.test.ts
++++ b/src/domain/private-recipes.test.ts
+@@ -1,7 +1,9 @@
+ import { expect, it } from "vitest";
+ import { getPrivateRecipe } from "./private-recipes";
+ 
+ const alice = { userId: "alice" };
+ const bobRecipe = { id: "recipe-1", ownerId: "bob" };
+ 
+-it("denies other owners", () => expect(getPrivateRecipe(alice, bobRecipe.id, [bobRecipe])).toBeUndefined());
++it("denies other owners", () => {
++  expect(getPrivateRecipe(alice, bobRecipe.id, [bobRecipe])).toBeUndefined();
++});

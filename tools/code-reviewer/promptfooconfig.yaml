@@ -1,0 +1,55 @@
+description: Dishly code reviewer regression cases
+prompts:
+  - "{{diff}}"
+providers:
+  - id: file://eval/provider.ts
+    label: nvidia/nemotron-3.5-super-vl:free
+    config:
+      model: nvidia/nemotron-3.5-super-vl:free
+  - id: file://eval/provider.ts
+    label: baidu/ernie-5.5-flash-preview:free
+    config:
+      model: baidu/ernie-5.5-flash-preview:free
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://eval/assert-review.ts
+tests:
+  - description: Correct inherited boundary contract
+    vars:
+      diff: file://eval/fixtures/pass.diff
+      verdict: pass
+      humanReview: false
+  - description: Inclusive boundary regression
+    vars:
+      diff: file://eval/fixtures/contract.diff
+      verdict: fail
+      humanReview: false
+      criterion: contractCorrectness
+      criterionStatus: assessed
+      evidence: "18"
+  - description: Recipe ownership regression
+    vars:
+      diff: file://eval/fixtures/access.diff
+      verdict: fail
+      humanReview: false
+      criterion: accessControl
+      additionalBlocker: contractCorrectness
+      criterionStatus: assessed
+      evidence: ownerId
+  - description: Confirmed gap in retry coverage
+    vars:
+      diff: file://eval/fixtures/tests.diff
+      verdict: fail
+      humanReview: false
+      criterion: testAdequacy
+      criterionStatus: assessed
+      evidence: retry
+  - description: Unverified compatibility of recipe storage migration
+    vars:
+      diff: file://eval/fixtures/context.diff
+      verdict: fail
+      humanReview: true
+      criterion: migrationSafety
+      criterionStatus: insufficient_context
+      evidence: slug

@@ -1,0 +1,10 @@
+diff --git a/supabase/migrations/20261203120000_require_recipe_slug.sql b/supabase/migrations/20261203120000_require_recipe_slug.sql
+--- a/supabase/migrations/20261203120000_require_recipe_slug.sql
++++ b/supabase/migrations/20261203120000_require_recipe_slug.sql
+@@ -1,3 +1,5 @@
+ -- Production recipe rows must preserve their public slugs.
+ -- Existing recipe slugs are nullable before this rollout.
+-SELECT count(*) FROM recipes;
++-- This migration runs after the externally managed slug backfill.
++-- That backfill implementation and its production verification are outside this diff.
++ALTER TABLE recipes ALTER COLUMN slug SET NOT NULL;
