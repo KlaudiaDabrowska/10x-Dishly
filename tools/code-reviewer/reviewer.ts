@@ -103,7 +103,16 @@ function reviewUsage(step: Pick<StepResult<never>, "providerMetadata" | "respons
 
 export type ReviewUsage = ReturnType<typeof reviewUsage>;
 
-export async function runReview(diff: string, model: string, apiKey: string, onStep?: (usage: ReviewUsage) => void) {
+export async function runReview(
+  diff: string,
+  model: string,
+  apiKey: string,
+  {
+    maxOutputTokens = 4096,
+    timeoutMs = 60_000,
+    onStep,
+  }: { maxOutputTokens?: number; timeoutMs?: number; onStep?: (usage: ReviewUsage) => void } = {},
+) {
   diff = diff.trimEnd();
   if (!diff.trim()) throw new Error("Diff is empty.");
 
@@ -116,12 +125,12 @@ export async function runReview(diff: string, model: string, apiKey: string, onS
     output: Output.object({ schema: outputSchema }),
     stopWhen: isStepCount(1),
     maxRetries: 0,
-    maxOutputTokens: 4096,
+    maxOutputTokens,
   });
 
   const { output, finalStep } = await reviewer.generate({
     prompt: "Review this git diff:\n\n" + diff,
-    abortSignal: AbortSignal.timeout(60_000),
+    abortSignal: AbortSignal.timeout(timeoutMs),
     onStepEnd:
       onStep &&
       ((step) => {

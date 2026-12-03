@@ -27,8 +27,10 @@ export default class ReviewProvider implements ApiProvider {
 
     let usage: ReviewUsage | undefined;
     try {
-      const { review, model, costUsd } = await runReview(diff, this.model, apiKey, (step) => {
-        usage = step;
+      const { review, model, costUsd } = await runReview(diff, this.model, apiKey, {
+        onStep: (step) => {
+          usage = step;
+        },
       });
       return {
         output: JSON.stringify(review),
