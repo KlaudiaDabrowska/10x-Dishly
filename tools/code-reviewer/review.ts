@@ -34,9 +34,11 @@ const reviewSchema = outputSchema.refine((review) => {
   return (
     consistentScores &&
     review.verdict === (hasBlocker || needsContext ? "fail" : "pass") &&
-    review.requiresHumanReview === (!hasBlocker && needsContext)
+    review.requiresHumanReview === needsContext
   );
 }, "Criterion scores, blockers and verdict must agree");
+
+export type ReviewOutput = z.infer<typeof reviewSchema>;
 
 const instructions = `
 You review pull requests for Dishly, an Astro SSR and React application with Supabase/PostgreSQL and Cloudflare Workers.
@@ -82,9 +84,9 @@ null score when a criterion is outside the PR's scope. Use insufficient_context 
 applicable, material question cannot be resolved from the evidence. Explain what a human must verify.
 Set blocking to true only for an assessed, confirmed blocker. Cite the changed path and line, the rule
 violated and the concrete consequence in the rationale. Score against the anchors; scores never override blockers.
-With a confirmed blocker, return fail and requiresHumanReview=false. With no confirmed blocker and at least
-one insufficient_context criterion, return fail and requiresHumanReview=true to hold automatic approval.
-Otherwise return pass and requiresHumanReview=false, including when there are only suggestions.
+Return fail for any confirmed blocker or insufficient_context criterion. Set requiresHumanReview=true
+whenever at least one criterion has insufficient_context, even if another criterion confirms a blocker.
+Otherwise set requiresHumanReview=false. Return pass if there are no blockers or unresolved material questions.
 Green CI does not override confirmed blockers. Unknowns alone do not prove defects.
 Write a concise rationale for each criterion and a short Markdown summary that distinguishes confirmed
 blockers, requests for human verification and optional suggestions.

@@ -1,0 +1,68 @@
+name: Dishly AI reviewer
+description: Review a pull request diff with the Dishly reviewer and post an informational comment
+inputs:
+  openrouter-api-key:
+    description: OpenRouter API key
+    required: true
+  github-token:
+    description: Token with contents read and pull requests write permissions
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare pull request diff
+      id: diff
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        review_dir=$(mktemp -d "$RUNNER_TEMP/ai-review.XXXXXX")
+        git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+          fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+        if [[ "$(git rev-parse FETCH_HEAD)" != "$PR_HEAD" ]]; then
+          echo 'Pull request head changed before review. Skipping this run.'
+          exit 0
+        fi
+        git diff --no-ext-diff --no-textconv --submodule=short \
+          "$PR_BASE...$PR_HEAD" -- > "$review_dir/pr.diff"
+        if [[ ! -s "$review_dir/pr.diff" ]]; then
+          echo 'No changes to review.'
+          exit 0
+        fi
+        echo "directory=$review_dir" >> "$GITHUB_OUTPUT"
+
+    - name: Install reviewer dependencies
+      if: steps.diff.outputs.directory != ''
+      shell: bash
+      run: npm ci --ignore-scripts --prefix tools/code-reviewer
+
+    - name: Run Dishly reviewer
+      if: steps.diff.outputs.directory != ''
+      shell: bash
+      env:
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
+        REVIEW_DIR: ${{ steps.diff.outputs.directory }}
+      run: node tools/code-reviewer/review.ts < "$REVIEW_DIR/pr.diff" > "$REVIEW_DIR/review.json"
+
+    - name: Render review and log verdict, model and cost
+      if: steps.diff.outputs.directory != ''
+      shell: bash
+      env:
+        REVIEW_DIR: ${{ steps.diff.outputs.directory }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      run: node tools/code-reviewer/render-comment.ts "$REVIEW_DIR/review.json" "$REVIEW_DIR/comment.md" "$PR_HEAD"
+
+    - name: Post pull request comment
+      if: steps.diff.outputs.directory != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REVIEW_DIR: ${{ steps.diff.outputs.directory }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+          -F "body=@$REVIEW_DIR/comment.md" --jq '"Review comment: " + .html_url'
