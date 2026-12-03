@@ -53,18 +53,19 @@ Każdy wiersz otwiera osobną zmianę. Statusy są stanem odczytywanym przez orc
 
 ## 4. Stack
 
-Profil testów: **meaningful** — 22 pliki `node:test` obejmują PDF, DB, deployment, UI i odczyt przepisów.
+Profil testów: **meaningful** — testy `node:test` obejmują PDF, DB, deployment, UI i odczyt przepisów.
 
 | Warstwa         | Narzędzie                                            | Wersja  | Uwagi                                                                             |
 | --------------- | ---------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
 | unit + contract | Node.js `node:test`                                  | 24 w CI | Istniejące skrypty bez osobnego runnera.                                          |
 | framework/build | Astro check/build                                    | 7.3.2   | Astro nie dostarcza własnego runnera.                                             |
 | DB integration  | Supabase CLI + lokalny Postgres                      | 2.23.4  | Istniejący `test:pdf:db`; wymaga izolowanego środowiska.                          |
-| e2e/smoke       | Własny HTTP smoke na zbudowanym Workerze             | repo    | Auth i owner isolation; brak Playwrighta.                                         |
+| e2e/smoke       | Własny HTTP smoke na zbudowanym Workerze             | repo    | Auth i owner isolation.                                         |
+| browser e2e | Playwright Test + Chromium | 1.65.1 | Filtrowanie, edycja i usuwanie w CI. [Konfiguracja](test-stack.md). |
 | accessibility   | ESLint JSX a11y + ręczna macierz UI                  | 6.10.2  | Brak axe; nie dodawać bez dowodu dodatkowego sygnału.                             |
 | AI-native       | Repozytoryjna ocena ekstrakcji — checked: 2026-10-28 | repo    | Tylko dla semantyki nieweryfikowalnej taniej; nie używać zamiast golden/contract. |
 
-**Stack grounding tools (current session):**
+**Notatki z przeglądu narzędzi (2026-10-28):**
 
 - Docs: Context7 — sprawdzono aktualne zalecenia testowe Astro; checked: 2026-10-28.
 - Search: Exa.ai/web search dostępne, lecz zbędne wobec oficjalnej dokumentacji; checked: 2026-10-28.
@@ -134,10 +135,9 @@ Filtrowanie ma dwie warstwy i jeden jawny oracle językowy. Hermetyczny
 `scripts/recipe-read.test.mjs` chroni walidację parametrów, przekazanie filtrów do
 RPC, deterministyczną paginację oraz zachowanie filtrów w linkach. Realny
 `scripts/pdf-processing-db.test.mjs` chroni generated column, GIN, RLS, semantykę
-AND i granice składnika: zatwierdzone rzeczownikowe i przymiotnikowe formy
-`pomidor` są mapowane do jednego tokenu, `passata`, `ketchup`, zdrobnienia i
-przysłówki pozostają osobne, a wszystkie inne składniki używają exact tokenów po
-normalizacji Unicode i zmianie wielkości liter. Tokeny zapytania muszą wystąpić w
+AND i granice składnika. [Kontrakt wyszukiwania](../../docs/reference/contract-surfaces.md)
+wymienia słowa, dla których tokenizer mapuje wybrane polskie odmiany. Pozostałe
+tokeny są dokładne po normalizacji Unicode i zmianie wielkości liter. Tokeny zapytania muszą wystąpić w
 jednym wpisie składnika; nie wolno składać wyniku z dwóch osobnych składników.
 
 Owner isolation sprawdza realne RLS/RPC oraz built-Worker smoke z prywatnym
@@ -196,7 +196,7 @@ dodaniu do istniejącego `npm run test:pdf`. Wynik CI i zakres sprawdzeń opisuj
 
 Rollout Phase 1 rozdziela sygnał na: exact golden (`scripts/pdf-acceptance*.mjs`), hermetyczne recovery klienta, realne race DB, deterministyczny most HTTP oraz płatny release gate (`scripts/pdf-product-acceptance*.mjs`). Tanie warstwy działają w CI; prywatne fixture i płatny provider pozostają wyłącznie w kontrolowanym środowisku lokalnym.
 
-Status rollout opisuje wdrożenie ochrony testowej, a release readiness opisuje wynik gate'u dla konkretnego wydania. Rollout Phase 1 może przejść z `implementing` na `complete` po zweryfikowaniu harnessu, bezpiecznej ścieżki błędu, pełnych lokalnych bramek i cookbooka. Release pozostaje `blocked` do czasu zapisania dwóch rzeczywistych, zaliczonych recordów live i zatwierdzenia ich sanitizowanego podsumowania; ukończony rollout, zielony self-test ani preflight nie autoryzują wydania.
+Status rollout opisuje wdrożenie ochrony testowej, a release readiness opisuje wynik gate'u dla konkretnego wydania. Rollout Phase 1 jest `complete`; dowody harnessu i lokalnych bramek są zapisane w [planie fazy](../archive/2026-11-01-testing-critical-import-correctness-recovery/plan.md#progress). Release pozostaje `blocked` do czasu zapisania dwóch rzeczywistych, zaliczonych recordów live i zatwierdzenia ich sanitizowanego podsumowania; ukończony rollout, zielony self-test ani preflight nie autoryzują wydania.
 
 Rollout Phase 2 jest `complete`: cały plan `testing-owner-isolation-privacy`,
 łącznie z ręcznym odczytem pierwszego runu PR, został zaliczony. Run GitHub Actions

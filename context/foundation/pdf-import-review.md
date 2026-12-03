@@ -1,5 +1,7 @@
 # Ebook review and accepted Dishly import flow
 
+> Historical discovery record from September 2026. See the [PRD](prd.md), [PDF processing requirements](../deployment/pdf-processing-requirements.md) and [test plan](test-plan.md) for the later decisions and release evidence.
+
 Date: 2026-09-23. Status: accepted local reading → backend → AI → validation and saving flow. This replaces the earlier proposal to recognize recipes using only local rules. Provider/model and costs remain open; PRD limits remain 20 MB / 100 pages.
 
 ## Inspected files

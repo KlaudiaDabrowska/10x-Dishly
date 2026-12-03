@@ -16,9 +16,10 @@ Dishly is a private recipe collection for home cooks who keep recipes in PDFs. I
 | Web application      | Astro 7 with server rendering, React 19 for interactive islands, and TypeScript 6         |
 | UI                   | Tailwind CSS 4, local shadcn/ui-style components, and Lucide icons                        |
 | Identity and data    | Supabase Auth, PostgreSQL 17 in local development, SQL migrations, and row-level security |
-| PDF processing       | PDF.js in the browser and the OpenAI Responses API for structured recipe extraction       |
+| PDF processing       | PDF.js in the browser and OpenAI Responses API (`gpt-5.4-mini`) for recipe extraction     |
 | Runtime and delivery | Cloudflare Workers, Wrangler, and GitHub Actions                                          |
 | Quality checks       | Node.js test runner, Playwright with Chromium, ESLint, and Prettier                       |
+| AI code review       | Standalone AI SDK 7 reviewer with OpenRouter and Zod                                     |
 
 ## Architecture
 
@@ -50,6 +51,7 @@ The deployment also includes a separate Queue/R2 consumer for infrastructure dia
 | [`workers/pdf-consumer/`](workers/pdf-consumer/)      | Cloudflare Queue/R2 diagnostic consumer                        |
 | [`scripts/`](scripts/) and [`tests/e2e/`](tests/e2e/) | Test suites, deployment tooling, and browser scenarios         |
 | [`tools/ui-preview/`](tools/ui-preview/)              | Isolated UI fixtures with no backend credentials               |
+| [`tools/code-reviewer/`](tools/code-reviewer/)        | Standalone diff reviewer and PR comment renderer               |
 | [`.github/workflows/`](.github/workflows/)            | Validation, preview uploads, and production releases           |
 
 ## Getting started
@@ -80,7 +82,7 @@ The local API, Postgres, and Studio use ports **54321**, **54322**, and **54323*
 
 ### Environment variables
 
-Use the checked-in [`.env.example`](.env.example) as a template. Application settings are declared as server-only in [`astro.config.mjs`](astro.config.mjs). Keep account credentials and keys in an ignored local file or in the deployment secret store.
+Use the checked-in [`.env.example`](.env.example) as a template. Astro declares runtime application settings as server-only in [`astro.config.mjs`](astro.config.mjs). Keep account credentials and keys in an ignored local file or in the deployment secret store.
 
 | Variable                                                 | Purpose                                                                                                                                                                                                            |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -88,6 +90,7 @@ Use the checked-in [`.env.example`](.env.example) as a template. Application set
 | `SUPABASE_KEY`                                           | Publishable key for Auth and session-bound queries. Use `PUBLISHABLE_KEY` locally.                                                                                                                                 |
 | `SUPABASE_SECRET_KEY`                                    | Server-only credential for privileged recipe mutations and import persistence. Use `SECRET_KEY`, or the CLI's `SERVICE_ROLE_KEY` fallback.                                                                         |
 | `OPENAI_API_KEY`                                         | Server-only provider credential needed to create and process real PDF imports.                                                                                                                                     |
+| `OPENROUTER_API_KEY`                                     | Credential for the standalone reviewer. Set it in the shell or ignored `.env` for local runs and as a GitHub Actions secret for PR review. |
 | `PDF_IMPORT_ENABLED`                                     | Set to `true` to allow creation of product PDF imports when the required infrastructure is configured. Defaults to disabled.                                                                                       |
 | `PDF_VALIDATION_ENABLED`, `PDF_VALIDATION_EVALUATOR_IDS` | Enable the separate PDF evaluation flow and restrict it to a comma-separated list of Supabase user IDs. Leave unset for normal development.                                                                        |
 | `DEPLOYMENT_ENV`, `DEPLOY_PROBE_TOKEN`                   | Wrangler sets the deployment environment. The probe token protects the operational endpoint and is required by the production Worker configuration. Use a dedicated local-only value for the built-Worker preview. |
@@ -136,14 +139,19 @@ BASE_URL=http://127.0.0.1:4321 node --env-file=.env scripts/pdf-product-http.mjs
 
 The first smoke check covers account isolation, authentication, and recipe reads and mutations. The second uses a deterministic extraction fixture to check PDF import recovery through HTTP. Both scripts require local services.
 
+See the [test plan](context/foundation/test-plan.md) for the rollout record and the separate PDF release gate.
+
 ## CI/CD and deployment
 
 - [**CI**](.github/workflows/ci.yml) runs on pushes and pull requests targeting `main`. Validation checks types, lint, test suites, built assets, and deployment configuration. The smoke job starts local Supabase and runs database integration, Playwright, and built-Worker HTTP checks.
 - **Pull request previews** are uploaded for eligible same-repository PRs after validation and smoke pass. The preview Worker has no production secrets, database access, or Queue/R2 bindings.
+- [**AI Code Review**](.github/workflows/ai-code-review.yml) reviews same-repository PRs targeting `main` and posts an informational comment through the composite action. The [reviewer guide](tools/code-reviewer/README.md) covers local use, the six criteria, security and cost limits, and promptfoo results from the open evaluation PR.
 - [**Deploy production**](.github/workflows/deploy.yml) is manually dispatched from `main` with a full commit SHA from that branch's history. It reruns CI on the selected commit, then publishes the diagnostic consumer followed by the web Worker. GitHub's `production` environment supplies Cloudflare deployment credentials. The publish script checks that the web Worker already has its required runtime secrets. The workflow summary records deployed versions and the web URL.
 
-Deployment expects the Queue, dead-letter queue, and R2 bucket declared in the [web](wrangler.jsonc) and [consumer](workers/pdf-consumer/wrangler.jsonc) configurations to exist. The production and preview upload jobs read `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from their respective GitHub environments. Configure the application secrets separately on the production Worker. Database migrations are managed separately from Worker deployment.
+Deployment expects the Queue, dead-letter queue, and R2 bucket declared in the [web](wrangler.jsonc) and [consumer](workers/pdf-consumer/wrangler.jsonc) configurations to exist. The production and preview upload jobs read `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from their respective GitHub environments. Configure the application secrets separately on the production Worker. Database migrations and the live PDF acceptance gate are run separately from Worker deployment.
 
 ## Project status
 
 The repository implements the private collection and a deployment-gated PDF import flow. The current reader requires extractable PDF text and caps files at 20 MB and 115 pages. Image-only scans require text extraction before import. Import availability depends on the environment, feature flag, and provider credentials.
+
+The [roadmap](context/foundation/roadmap.md) records delivered slices. The PDF product release gate requires revision-specific evidence as described in the [test plan](context/foundation/test-plan.md#64-test-krytycznego-przepływu). The [deployment record](context/deployment/deploy-plan.md) preserves the initial diagnostic rollout.

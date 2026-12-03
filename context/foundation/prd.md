@@ -13,7 +13,7 @@ timeline_budget:
   hard_deadline: null
   after_hours_only: true
 ---
-> Provider update accepted 2026-09-30: [OpenAI API / gpt-5.4-mini decision](../changes/validate-pdf-processing/provider-decision.md) supersedes the historical Gemini model, API accounting and 55-day retention clauses below. Product scope and monetary limits are unchanged.
+> Provider update accepted 2026-09-30: [OpenAI API / gpt-5.4-mini decision](../archive/2026-09-28-validate-pdf-processing/provider-decision.md) supersedes the historical Gemini model, API accounting and 55-day retention clauses below. The F-01 budget was later raised to USD 6. The USD 0.50/import and USD 10/month caps remain.
 
 
 ## Vision & Problem Statement
@@ -143,7 +143,7 @@ Sweet/savory options and calorie values describe sample input; no new filtering 
 
 - Processing each accepted representative PDF within the file limits finishes within five minutes (absolute maximum, not an average), measured from the start of local text reading through AI processing, validation, and confirmed saving, excluding file selection and user keep-or-discard decisions. This is an accepted requirement, not measured performance.
 - Filtering results appear within one second for a collection of up to 1,000 recipes with one active user. This is an accepted requirement, not measured performance.
-- The original PDF stays on the user's device; only extracted text and necessary layout/page context are sent through the backend to the AI provider. App-held temporary input is released after success, failure, or cancellation; saved recipes remain in the private account. Provider retention and data-use terms were accepted on 2026-09-28 (see the processing decision below); local cleanup does not guarantee provider-side deletion.
+- The original PDF stays on the user's device; only extracted text and necessary layout/page context are sent through the backend to the AI provider. App-held temporary input is released after success, failure, or cancellation; saved recipes remain in the private account. The applicable provider data-handling decision is the OpenAI update linked above; local cleanup does not guarantee provider-side deletion.
 - Recipe collections remain private to their owners; users cannot access another user's import text, results, or saved recipes.
 - The main flow (registration/login, local PDF reading, AI processing, import results and keep-or-discard decisions, filtering, and reading recipes) is usable in current versions of the two agreed mainstream browsers on desktop and mobile with a responsive layout.
   > Amendment (2026-10-08, user): the first iteration targets desktop web users. F-01 verifies the full import path in desktop Chrome only. Firefox and real-phone import checks are deferred until after the first iteration. Mobile should still look good, and a mobile layout check is expected when this is revisited.
@@ -156,7 +156,7 @@ Source references consist of the original PDF filename and page number stored wi
 
 The input is recipe content extracted from the user's cooking PDF with selectable text. Complete recipes enter the user's private collection automatically. Detected incomplete recipes are clearly marked with a warning identifying missing content and wait within the import flow for the user to keep (save) or discard them. After saving, only the owner may edit the title, ingredients, and preparation instructions or delete the recipe from their collection. This also permits correcting a kept incomplete recipe. Editing during import and manual category changes remain excluded.
 
-Each recipe is assigned exactly one meal category: breakfast, lunch, dinner, or dessert. Filtering uses that single assigned category and can be combined with a single ingredient filter. Ebooks are primarily in Polish. The initial implementation lowercases and tokenizes every ingredient but expands morphology only for the reviewed `pomidor` noun and adjective forms; all other ingredient tokens are exact, so for example `ryż` does not imply `ryżu`. Related ingredients and substitutions remain distinct: `pomidor` does not automatically match `passata` or `ketchup`. Presence of the required content does not guarantee extraction accuracy: full import success requires all source recipes to be correctly extracted and saved, while undetected omissions may only be noticed later by the user. Import messages report saved counts and counts awaiting a decision, without claiming all source recipes were found.
+Each recipe is assigned exactly one meal category: breakfast, lunch, dinner, or dessert. Filtering uses that single assigned category and can be combined with a single ingredient filter. Ebooks are primarily in Polish. The implementation normalizes and lowercases ingredient tokens and groups reviewed forms of `pomidor`, `cebula`, `czosnek`, `marchewka` (including `marchew`), `ziemniak`, `papryka`, and `jajko`. Other tokens match exactly, so `ryż` does not imply `ryżu`. Related ingredients and substitutions remain distinct: `pomidor` does not automatically match `passata` or `ketchup`. Presence of the required content does not guarantee extraction accuracy: full import success requires all source recipes to be correctly extracted and saved, while undetected omissions may only be noticed later by the user. Import messages report saved counts and counts awaiting a decision, without claiming all source recipes were found.
 
 ### Accepted import responsibilities — 2026-09-23
 
@@ -168,13 +168,13 @@ The user accepted this MVP flow: choose PDF → local browser text reading → b
 - **Persistence/UI:** save complete validated recipes automatically, hold detected incomplete results outside the collection until keep/discard, and report confirmed saved/pending counts. Repeated requests must not duplicate recipes.
 - **Variants:** preserve the summer ebook's three labelled ingredient blocks on one card per dish with shared instructions. No calorie calculator, dietary filter, or automatic portion conversion is introduced.
 - **Lifecycle:** release app-held temporary PDF/text data on completion, failure or cancellation; retain saved recipes and source filename/page metadata. Closing the tab is not proof that an already submitted provider call was cancelled or its data deleted. Cancellation/retry handling must reconcile any confirmed writes.
-- **Scope:** AI is used for import; browsing, filtering, editing and deletion use ordinary application logic. The provider/model, spending limits and provider data-use/retention terms were accepted on 2026-09-28 (see below). PDF limits remain unchanged.
+- **Scope:** AI is used for import; browsing, filtering, editing and deletion use ordinary application logic. The OpenAI decision linked above records the provider, spending controls and data handling.
 
-### Accepted processing decision — 2026-09-28
+### Historical processing decision — 2026-09-28
 
 Google Gemini Developer API Paid, model `gemini-2.5-flash`; USD 5 total for F-01 validation, then USD 10 per month for AI and USD 0.50 per import. Prompts and responses are not used to improve Google products; the accepted abuse-monitoring retention is 55 days, subject to provider policy and legal obligations. This is not zero data retention.
 
-Use local PDF.js reading with page/layout context, backend-only AI calls and backend validation. Enforce spending limits before provider calls, reserving for concurrent requests, bounded output/reasoning and retries. Do not log raw source text or full model responses. Detailed terms, sources and remaining verification are recorded in [PDF processing requirements](../deployment/pdf-processing-requirements.md). Approval records the selected paid service and budget; no billing setup, credentials, deployment or live processing has been performed by this decision.
+Use local PDF.js reading with page/layout context, backend-only AI calls and backend validation. Enforce spending limits before provider calls, reserving for concurrent requests, bounded output/reasoning and retries. Do not log raw source text or full model responses. The original terms and sources are recorded in [PDF processing requirements](../deployment/pdf-processing-requirements.md). Approval records the selected paid service and budget; no billing setup, credentials, deployment or live processing has been performed by this decision.
 
 ## Access Control
 
@@ -202,7 +202,7 @@ An unauthenticated visitor who opens a protected application screen is redirecte
 1. Should a later iteration allow editing incomplete recipes directly during import? — Owner: user; tentative future idea, not committed scope.
 2. Does the revised three-week estimate provide enough time for the full MVP after adding basic saved-recipe editing and deletion? — Owner: user; validate during implementation planning. Consequence: implementation planning may still require a smaller delivery slice if the estimate proves too tight.
 
-3. **Resolved 2026-09-28 (roadmap Q4):** Google Gemini Developer API Paid, model `gemini-2.5-flash`; USD 5 total for F-01 validation, then USD 10 per month for AI and USD 0.50 per import. Prompts and responses are not used to improve Google products; the accepted abuse-monitoring retention is 55 days, subject to provider policy and legal obligations. This is not zero data retention. Provider selection no longer blocks planning; extraction accuracy, actual cost and end-to-end performance remain unverified.
+3. **Historical resolution 2026-09-28 (roadmap Q4, superseded 2026-09-30):** Google Gemini Developer API Paid, model `gemini-2.5-flash`; USD 5 total for F-01 validation, then USD 10 per month for AI and USD 0.50 per import. Prompts and responses are not used to improve Google products; the accepted abuse-monitoring retention is 55 days, subject to provider policy and legal obligations. This is not zero data retention. Provider selection no longer blocks planning; extraction accuracy, actual cost and end-to-end performance remain unverified.
 
 ### Representative ebook clarification — 2026-09-28
 

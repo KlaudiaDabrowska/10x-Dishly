@@ -1,5 +1,7 @@
 # Cloudflare Workers Free Diagnostic Deployment Plan
 
+> Historical diagnostic rollout and deployment record. For the current release workflow see [CI/CD and deployment](../../README.md#cicd-and-deployment) and the [PDF release gate](../foundation/test-plan.md#64-test-krytycznego-przepływu).
+
 ## Product-flow decision — 2026-09-23
 
 The next product import uses browser-local PDF text reading, authenticated backend calls to AI with text/layout/page context, backend validation and private recipe persistence. The original PDF stays on the user's device; the user keeps the tab open until import completes. This accepted flow supersedes the previous proposed server-side PDF parsing path; see [processing requirements](pdf-processing-requirements.md).
