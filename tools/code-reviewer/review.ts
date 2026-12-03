@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { APICallError, isStepCount, Output, ToolLoopAgent } from "ai";
+import { APICallError, isStepCount, NoObjectGeneratedError, NoOutputGeneratedError, Output, ToolLoopAgent } from "ai";
 import { text } from "node:stream/consumers";
 import { z } from "zod";
 
@@ -108,20 +108,33 @@ async function main() {
   }
 
   const openrouter = createOpenRouter({ apiKey });
-  const reviewer = new ToolLoopAgent({
-    model: openrouter.chat("openrouter/free", {
-      provider: { require_parameters: true, max_price: { prompt: 0, completion: 0, request: 0 } },
-    }),
-    instructions,
-    output: Output.object({ schema: outputSchema }),
-    stopWhen: isStepCount(1),
-    maxRetries: 0,
-    maxOutputTokens: 4096,
-  });
+  const generate = async (maxOutputTokens: number, timeoutMs: number) => {
+    const reviewer = new ToolLoopAgent({
+      model: openrouter.chat("openrouter/free", {
+        provider: { require_parameters: true, max_price: { prompt: 0, completion: 0, request: 0 } },
+      }),
+      instructions,
+      output: Output.object({ schema: outputSchema }),
+      stopWhen: isStepCount(1),
+      maxRetries: 0,
+      maxOutputTokens,
+    });
 
-  const { output, finalStep } = await reviewer.generate({
-    prompt: "Review this git diff:\n\n" + diff,
-    abortSignal: AbortSignal.timeout(60_000),
+    const { output, finalStep } = await reviewer.generate({
+      prompt: "Review this git diff:\n\n" + diff,
+      abortSignal: AbortSignal.timeout(timeoutMs),
+      onStepEnd: ({ response, finishReason }) => {
+        const model = /^[\w./:-]+$/.test(response.modelId) ? response.modelId : "unknown";
+        process.stderr.write(`Review model=${model} finish=${finishReason} outputLimit=${maxOutputTokens}\n`);
+      },
+    });
+    return { output, finalStep };
+  };
+
+  const { output, finalStep } = await generate(4096, 60_000).catch((error: unknown) => {
+    if (!NoObjectGeneratedError.isInstance(error) && !NoOutputGeneratedError.isInstance(error)) throw error;
+    process.stderr.write(`Ponawiam review po błędzie odpowiedzi (${error.name}).\n`);
+    return generate(8192, 90_000);
   });
   const review = reviewSchema.parse(output);
   const usage = finalStep.providerMetadata?.openrouter.usage;
