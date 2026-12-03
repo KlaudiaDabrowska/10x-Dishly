@@ -94,7 +94,7 @@ Development and built results match exactly, including source hashes and text po
 
 Both browser runs exercised cancellation after native worker creation and returned cancelled. No workers remained after completion/error/cancellation and no external HTTP requests were observed. The built entry rejects selected-page inspection with inspection-disabled. The emitted worker is byte-identical to the installed package (SHA-256 8ab0e5e30031b4a06ecfddd5ae9562f0227f830ee7ec9ed1a968b134243d2386).
 
-The agent visually compared all nine recipe pages: summer 7/9/11/13 and pasta 4/6/8/9/11. Columns, variant labels, serving notes and 1-based page identities were preserved. A local side-by-side review is available at [reader/review.html](../../../evaluation/validate-pdf-processing/local/reader/review.html). Its approximate system font is only an inspection aid; raw transforms are retained in JSON. The user confirmed the visual comparison on 2026-09-30, completing Progress 2.3.
+The agent visually compared all nine recipe pages: summer 7/9/11/13 and pasta 4/6/8/9/11. Columns, variant labels, serving notes and 1-based page identities were preserved. A local side-by-side review is available at `evaluation/validate-pdf-processing/local/reader/review.html` (local artifact). Its approximate system font is only an inspection aid; raw transforms are retained in JSON. The user confirmed the visual comparison on 2026-09-30, completing Progress 2.3.
 
 ### Implementation adaptations
 

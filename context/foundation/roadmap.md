@@ -3,10 +3,10 @@ project: Dishly
 version: 6
 status: draft
 created: 2026-09-23
-updated: 2026-11-30
+updated: 2026-12-03
 prd_version: 5
 main_goal: low-complexity
-top_blocker: pdf-processing-validation
+top_blocker: pdf-product-release-evidence
 milestone_id: private-pdf-to-meal
 milestone_seq: 1
 milestone_status: open
@@ -53,7 +53,7 @@ Here, "north star" means the smallest complete flow whose delivery demonstrates 
 | S-06 | edit-saved-recipe             | The user can correct the title, ingredients and instructions of their own saved recipe, including one kept despite incompleteness, and read the saved corrections.                                                                                | S-04          | FR-008, US-03; Access Control                                                                                   | done        |
 | S-07 | delete-saved-recipe           | The user can delete their own saved recipe; it disappears from the collection, read access and filtering results.                                                                                                                                 | S-04          | FR-009, US-04; Access Control                                                                                   | done        |
 
-## Baseline
+## Historical baseline
 
 State as of 2026-09-23, researched in the repository and confirmed by the user. Technology choices in tech-stack are not evidence of completed capabilities. Tech-stack was updated to reflect the existing Workers deployment with manual production publication. The AI decision concerns a planned feature, not an existing integration. Remote services were not reverified.
 
@@ -213,23 +213,9 @@ S-06 verifies owner-only JSON persistence and read-back through the built Worker
 
 This deletes an already saved recipe, independently of discarding a result in S-03. After integration with S-05, verify that the deleted entry is absent from filtering results.
 
-## Backlog Handoff
+## Delivery and release status
 
-| Roadmap ID | Change ID                     | Suggested issue title                  | Ready for `/10x-plan` | Notes                                                             |
-| ---------- | ----------------------------- | -------------------------------------- | --------------------- | ----------------------------------------------------------------- |
-| F-01       | validate-pdf-processing       | Verify real import feasibility         | no                    | Done; archived.                                                   |
-| S-01       | private-recipe-collection     | Access a private collection            | no                    | Done; archived.                                                   |
-| S-02       | import-complete-recipes       | Import complete recipes from a PDF     | no                    | Done; archived.                                                   |
-| S-08       | unify-dashboard-design-system | Design system and UI consistency       | no                    | Done; archived.                                                   |
-| S-03       | resolve-incomplete-recipes    | Decide on incomplete recipes           | no                    | Implemented and implementation-reviewed; awaiting `/10x-archive`. |
-| S-04       | browse-and-read-recipes       | Browse and read owned recipes          | yes                   | S-02 and S-08 are done; ready for planning.                       |
-| S-05       | find-meal-from-pdf            | Find a meal by category and ingredient | no                    | After completing: S-03, S-04.                                     |
-| S-06       | edit-saved-recipe             | Correct a saved recipe                 | no                    | After completing: S-04.                                           |
-| S-07       | delete-saved-recipe           | Delete a saved recipe                  | no                    | After completing: S-04.                                           |
-
-`blocked` means an unresolved question blocks planning; `proposed` means work has not entered planning and may still await prerequisites. Handoff readiness is recorded separately. F-01, S-01, S-02 and S-08 are `done`. S-03 is implemented and implementation-reviewed; its formal roadmap status remains `in-progress` until `/10x-archive`. S-04 is ready for planning.
-
-Main sequence: F-01 and S-01 → S-02 → S-08 → S-04. S-03 implementation and integration with S-08 are complete; archive S-03 after closing implementation review. S-03 and S-04 → S-05 → S-06 and S-07. S-06 and S-07 can be planned after S-04, but completing S-05 takes priority for a solo contributor. Parallelism means no product dependency, not a guarantee of conflict-free code changes. Shared behavior must be verified after integration. A separate Streams table is unnecessary: the work converges into one user flow.
+F-01 and S-01–S-08 are implemented and archived. The [archive index](../archive/README.md) points to the plans and their verification records. The milestone remains open pending revision-specific product PDF acceptance. See the [release gate](test-plan.md#64-test-krytycznego-przepływu) for the required live evidence.
 
 ## Open Roadmap Questions
 
@@ -240,11 +226,11 @@ Q1–Q2 are copied verbatim from the PRD; Q4 corresponds to question 3, resolved
 2. Does the revised three-week estimate provide enough time for the full MVP after adding basic saved-recipe editing and deletion? — Owner: user; validate during implementation planning. Consequence: implementation planning may still require a smaller delivery slice if the estimate proves too tight.
    - **Q2 — impact:** review scope during planning; it does not alter accepted FRs or block starting on its own. Reducing scope requires an explicit PRD change.
 3. **Q3 — resolved 2026-09-23:** an unauthenticated user opening a protected screen is redirected to login. — Owner: user. Block: none.
-   - **Q3 — impact:** decision recorded in PRD v2; S-01 is ready for planning.
+   - **Q3 — impact:** decision recorded in PRD v2; this is implemented in S-01.
 4. **Q4 — resolved 2026-09-28: AI provider, budget and text-processing terms.** — Owner: user. Block: none.
-   - **Accepted:** Google Gemini Developer API Paid, model `gemini-2.5-flash`; USD 5 total for F-01 validation, then USD 10 per month for AI and USD 0.50 per import. Prompts and responses are not used to improve Google products; the accepted abuse-monitoring retention is 55 days, subject to provider policy and legal obligations. This is not zero data retention. The local reading → backend → AI flow remains accepted. F-01 still requires measured extraction quality, cost and performance; Workers Free suitability remains unverified.
+   - **Original decision (superseded by the [OpenAI decision](../archive/2026-09-28-validate-pdf-processing/provider-decision.md)):** Google Gemini Developer API Paid, model `gemini-2.5-flash`; USD 5 total for F-01 validation, then USD 10 per month for AI and USD 0.50 per import. Prompts and responses are not used to improve Google products; the accepted abuse-monitoring retention is 55 days, subject to provider policy and legal obligations. This is not zero data retention. The local reading → backend → AI flow remains accepted. F-01 feasibility evidence is archived. The product release gate remains separate.
 
-**Next move:** Archive S-03 (`resolve-incomplete-recipes`) after its implementation review is closed. S-04 (`browse-and-read-recipes`) is ready for `/10x-plan` because S-02 and S-08 are done. S-05 remains gated on archived S-03 and completed S-04.
+**Next move:** verify the product release gate for the selected revision.
 
 ## Parked
 

@@ -16,7 +16,7 @@ tech_stack:
 
 The accepted product flow is browser-local PDF text reading → authenticated backend → AI interpretation of bounded text/layout/page context → backend validation and private recipe saves. Original PDFs are not uploaded to R2 or parsed in a server-side Queue consumer. Provider credentials stay server-side; ownership, limits, validation and writes remain ordinary backend responsibilities.
 
-Keep the existing web deployment and diagnostic resources. The user keeps the browser tab open until completion. The AI provider/model, spending limits and data-use/retention terms are still undecided. Free-plan suitability for the new backend workload must be measured; accepting this flow is not a paid-plan approval.
+Keep the existing web deployment and diagnostic resources. The user keeps the browser tab open until completion. The product implementation uses the OpenAI Responses API under the subsequent provider decision. Verification of a particular release is tracked in the [PDF release gate](test-plan.md#64-test-krytycznego-przepływu).
 
 [Processing requirements](../deployment/pdf-processing-requirements.md) and [PRD](prd.md) describe the accepted contract. This supersedes the earlier recommendation to select a paid runtime for server-side PDF parsing. The comparison, risk register, operational assumptions and getting-started steps below are historical research for that superseded architecture, not the implementation checklist for the accepted flow. Deployment evidence remains in the deployment plan.
 

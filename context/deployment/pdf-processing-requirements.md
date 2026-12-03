@@ -1,14 +1,14 @@
 # PDF import: accepted browser + backend + AI flow
 
-> Provider update accepted 2026-09-30: [OpenAI API / gpt-5.4-mini decision](../changes/validate-pdf-processing/provider-decision.md) supersedes the historical Gemini model, API accounting and 55-day retention clauses below. Product scope and monetary limits are unchanged.
+> Provider update accepted 2026-09-30: [OpenAI API / gpt-5.4-mini decision](../archive/2026-09-28-validate-pdf-processing/provider-decision.md) supersedes the historical Gemini model, API accounting and 55-day retention clauses below. Subsequent amendments set the F-01 budget to USD 6 and the product file cap to 115 pages. The USD 0.50/import and USD 10/month caps remain.
 
-Flow accepted by the user on 2026-09-23; provider, budget and processing terms accepted on 2026-09-28. Implementation and feasibility verification are pending.
+Flow accepted by the user on 2026-09-23; provider, budget and processing terms accepted on 2026-09-28. The product flow is implemented. Historical feasibility evidence is in the [F-01 evaluation](../archive/2026-09-28-validate-pdf-processing/evaluation.md). The [product release gate](../foundation/test-plan.md#64-test-krytycznego-przepływu) tracks proof for the release revision.
 
 ## Product contract
 
-The [PRD](../foundation/prd.md) remains the source of truth: selectable-text PDFs, at most 20 MB and 100 pages, private recipes, automatic saving of complete results, keep/discard for detected incomplete results. Each representative import within the accepted file limits must finish within five minutes from local text reading through AI processing and confirmed saving, excluding file selection and user decisions. This is a requirement, not a measured result.
+The [PRD](../foundation/prd.md) remains the source of truth: selectable-text PDFs, at most 20 MB and 115 pages, private recipes, automatic saving of complete results, keep/discard for detected incomplete results. Each representative import within the accepted file limits must finish within five minutes from local text reading through AI processing and confirmed saving, excluding file selection and user decisions. This is a requirement, not a measured result.
 
-The original PDF stays on the user's device. The app sends extracted text with necessary layout/column/page context through the authenticated backend to the AI provider. Temporary application-held input is released after success, failure or cancellation; the original local file is never deleted. Provider retention is separate from application cleanup and follows the accepted decision below.
+The original PDF stays on the user's device. The app sends extracted text with necessary layout/column/page context through the authenticated backend to the AI provider. Temporary application-held input is released after success, failure or cancellation; the original local file is never deleted. Provider retention is separate from application cleanup and follows the OpenAI decision linked above.
 
 ## Responsibilities
 
@@ -20,7 +20,7 @@ The original PDF stays on the user's device. The app sends extracted text with n
 
 The summer ebook acceptance example is four recipe cards, each preserving three labelled ingredient-quantity variants and shared instructions. This does not introduce calorie calculations, portion conversion or dietary filters.
 
-## Accepted provider and budget — 2026-09-28
+## Historical provider and budget — 2026-09-28
 
 Google Gemini Developer API Paid, model `gemini-2.5-flash`; USD 5 total for F-01 validation, then USD 10 per month for AI and USD 0.50 per import. Prompts and responses are not used to improve Google products; the accepted abuse-monitoring retention is 55 days, subject to provider policy and legal obligations. This is not zero data retention.
 
@@ -40,7 +40,9 @@ Sources checked during research on 2026-09-28:
 - [PDF.js text API](https://github.com/mozilla/pdf.js/blob/master/src/display/api.js)
 - [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 
-## Remaining verification
+## Historical verification checklist — 2026-09-28
+
+This checklist predates the OpenAI decision, page-limit amendment and implementation. See the [product release gate](../foundation/test-plan.md#64-test-krytycznego-przepływu) for current verification.
 
 - Implement the accepted provider/model and spending controls; prepare the user-facing explanation of text transfer. Q4 is resolved, but this does not prove feasibility or complete F-01.
 - Verify extraction quality with source comparisons, starting from the three inspected ebooks: columns, quantities, units, variants, source pages, missed/duplicated recipes and editorial-page exclusion. The 113-page ebook is an analysis fixture outside the accepted product limit; raising that limit remains a proposal.

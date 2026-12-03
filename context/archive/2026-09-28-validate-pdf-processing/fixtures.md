@@ -16,8 +16,8 @@ The 113-page ebook stays outside the 100-page product limit. No additional 50-re
 
 ## Local artifacts and review
 
-- [Visual comparison](../../../evaluation/validate-pdf-processing/local/review/index.html): all nine expected recipes beside the original pages; open this HTML file locally in a browser.
-- [Markdown comparison](../../../evaluation/validate-pdf-processing/local/review/review.md): the same ingredient lists, instructions, notes and page images.
+- `evaluation/validate-pdf-processing/local/review/index.html` (local artifact): all nine expected recipes beside the original pages; open this HTML file locally in a browser.
+- `evaluation/validate-pdf-processing/local/review/review.md` (local artifact): the same ingredient lists, instructions, notes and page images.
 - Expected content: `evaluation/validate-pdf-processing/local/references/summer.json` and `pasta.json`.
 - Original input copies: `evaluation/validate-pdf-processing/local/pdfs/`.
 - Source extraction and page renderings: `local/text/` and `local/review/`.

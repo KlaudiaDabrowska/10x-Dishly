@@ -103,7 +103,7 @@ The edit response should not redefine the read model. A successful mutation can 
 
 - [S-03 incomplete-recipe research](../../archive/2026-10-14-resolve-incomplete-recipes/research.md) — provenance, current omission semantics, and owner-bound keep decisions.
 - [S-04 browse/read research](../../archive/2026-10-14-browse-and-read-recipes/research.md) — RLS-backed collection/detail reads and recipe JSON shape.
-- [Owner-isolation test research](../testing-owner-isolation-privacy/research.md) — current security oracle and the handoff of edit/delete mutation coverage to test rollout Phase 3.
+- [Owner-isolation test research](../2026-11-23-testing-owner-isolation-privacy/research.md) — current security oracle and the handoff of edit/delete mutation coverage to test rollout Phase 3.
 
 ## Open Questions
 

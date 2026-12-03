@@ -78,6 +78,8 @@ checkpoint:
 
 ## Accepted follow-up decisions — 2026-09-23
 
+> Historical shaping notes. See the [PRD](prd.md) for current scope, including the 115-page limit and OpenAI provider decision.
+
 This section records the user's later decisions and supersedes conflicting original shaping statements below. [PRD v3](prd.md) is the current product contract; the original discovery record remains for provenance.
 
 - An unauthenticated visitor opening a protected screen is redirected to login.

@@ -1,12 +1,11 @@
 ## Repository-wide commit rules
 
-Before creating or amending any commit, read and follow [commit conventions](.agents/AGENTS.md). These conventions apply to every commit in this repository, regardless of which files are changed.
+Use Conventional Commits for every commit: `<type>(<optional-scope>): <description>`. Allowed types are `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `perf`, and `style`. Write the description in English, lowercase and imperative mood. Commit each completed logical change before starting the next. If present locally, read `.agents/AGENTS.md` before creating or amending a commit.
 
 ## Dishly UI contract
 
 - Treat `src/styles/global.css` as the applied token source. The original tweakcn `cagops` values are preserved in
-  `context/changes/unify-dashboard-design-system/theme-source.json`, and documented mappings and accessibility
-  corrections live in `theme-contract.md` beside it.
+  [theme-source.json](context/archive/2026-10-12-unify-dashboard-design-system/theme-source.json). Mappings and accessibility corrections live in the [theme contract](context/archive/2026-10-12-unify-dashboard-design-system/theme-contract.md).
 - Reuse primitives from `src/components/ui` and existing feature components before creating another component. Add a
   missing primitive through the existing shadcn setup in `components.json`, then review the generated diff.
 - In product views, use semantic roles such as `background`, `foreground`, `primary`, `muted`, `card`, `border`, and
@@ -15,6 +14,10 @@ Before creating or amending any commit, read and follow [commit conventions](.ag
   (`rounded-xl`, `shadow-surface`). Use the documented spacing scale instead of one-off dimensions.
 - Exercise shared states in `tools/ui-preview`. Store change-specific visual evidence and its viewport/state matrix
   under `context/changes/<change-id>/`; do not create a public product route for fixtures.
+
+## Dishly code reviewer
+
+Use the [reviewer guide](tools/code-reviewer/README.md) for the implemented command, six criteria, workflow and evaluation status. The following managed toolkit block describes the lesson starter.
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
