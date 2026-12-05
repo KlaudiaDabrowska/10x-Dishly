@@ -1,0 +1,21 @@
+diff --git a/src/domain/eligibility.ts b/src/domain/eligibility.ts
+--- a/src/domain/eligibility.ts
++++ b/src/domain/eligibility.ts
+@@ -1,4 +1,4 @@
+ // Approved product contract: eligibility begins on the 18th birthday.
+ export function isEligible(age: number) {
+-  return age >= 18;
++  return age > 18;
+ }
+diff --git a/src/domain/eligibility.test.ts b/src/domain/eligibility.test.ts
+--- a/src/domain/eligibility.test.ts
++++ b/src/domain/eligibility.test.ts
+@@ -1,4 +1,7 @@
+ import { expect, it } from "vitest";
+ import { isEligible } from "./eligibility";
+ 
+-it("includes age 18", () => expect(isEligible(18)).toBe(true));
++it("checks the age boundary", () => {
++  expect(isEligible(17)).toBe(false);
++  expect(isEligible(18)).toBe(true);
++});

@@ -1,0 +1,22 @@
+diff --git a/src/domain/servings.ts b/src/domain/servings.ts
+--- a/src/domain/servings.ts
++++ b/src/domain/servings.ts
+@@ -1,4 +1,5 @@
+ // Product contract: the minimum serving count is 1, inclusive.
+ export function isValidServingCount(count: number) {
+-  return Number.isInteger(count) && count >= 1;
++  const minimumServings = 1;
++  return Number.isInteger(count) && count >= minimumServings;
+ }
+diff --git a/src/domain/servings.test.ts b/src/domain/servings.test.ts
+--- a/src/domain/servings.test.ts
++++ b/src/domain/servings.test.ts
+@@ -1,7 +1,8 @@
+ import { expect, it } from "vitest";
+ import { isValidServingCount } from "./servings";
+ 
+ it("accepts one serving and rejects zero", () => {
+   expect(isValidServingCount(1)).toBe(true);
+   expect(isValidServingCount(0)).toBe(false);
++  expect(isValidServingCount(1.5)).toBe(false);
+ });

@@ -47,6 +47,7 @@ pnpm-debug.log*
 build/
 coverage/
 .cache/
+.promptfoo/
 *.tsbuildinfo
 *.log
 

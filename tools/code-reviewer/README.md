@@ -52,3 +52,23 @@ Pięć syntetycznych przypadków obejmuje poprawny kontrakt, regresję kontraktu
 W zapisanym przebiegu z 3 grudnia 2026 r. przy limicie 4096 tokenów, 60 s i wyłączonym cache Nemotron zaliczył 3/5 przypadków, a ERNIE 2/5. Cztery odpowiedzi zakończyły się ucięciem JSON, jedna błędem HTTP 429. Dziewięć odpowiedzi z danymi o koszcie miało raportowane łącznie 0 USD. Spośród odpowiedzi, które dotarły do asercji, wszystkie pięć spełniło kryteria. Wynik wymaga ponownego pomiaru dla konfiguracji CI z retry i nie uzasadnia zmiany routingu. [Wyniki i konfiguracja PR #29](https://github.com/KlaudiaDabrowska/10x-Dishly/blob/3e4a0a0c776c677efb063f48f57876d91da739cb/context/changes/code-review-evals/results.md)
 
 Wzorzec agenta pochodzi z [przykładu AI SDK z lekcji](https://github.com/przeprogramowani/agent-sdk-examples/blob/e97c856cec4568fea56435006b67e3bcfd48ac41/ai-sdk/review.ts).
+
+## Regresja reviewera w promptfoo · 10xDevs M5L3
+
+Z katalogu głównego użyj Node.js 24.15 lub nowszego wydania z linii 24.
+Klucz `OPENROUTER_API_KEY` jest odczytywany ze środowiska lub z głównego
+pliku `.env`.
+
+```sh
+npm ci --prefix tools/code-reviewer
+npm run eval --prefix tools/code-reviewer
+```
+
+Aby zapisać wyniki w JSON, dodaj `-- --output node_modules/dishly-eval.json`.
+Konfiguracja uruchamia pięć syntetycznych diffów na dwóch jawnie wskazanych
+wariantach `:free` z wyłączonym cache. Własny provider wywołuje wspólny reviewer
+z zerowym limitem ceny. Asercje JavaScript sprawdzają oba schematy Zod, werdykt,
+flagę ręcznej weryfikacji i oczekiwane wykrycie problemu. Błąd API jest
+raportowany osobno od niezaliczonej asercji. Aby ponowić błędy z ostatniego
+przebiegu w lokalnej bazie promptfoo, użyj
+`npm run eval --prefix tools/code-reviewer -- --retry-errors`.
