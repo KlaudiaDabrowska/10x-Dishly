@@ -88,7 +88,7 @@ Return fail for any confirmed blocker or insufficient_context criterion. Set req
 whenever at least one criterion has insufficient_context, even if another criterion confirms a blocker.
 Otherwise set requiresHumanReview=false. Return pass if there are no blockers or unresolved material questions.
 Green CI does not override confirmed blockers. Unknowns alone do not prove defects.
-Limit each rationale to two sentences and the Markdown summary to 120 words. Distinguish confirmed
+Write a concise rationale for each criterion and a short Markdown summary that distinguishes confirmed
 blockers, requests for human verification and optional suggestions.
 `.trim();
 
@@ -108,11 +108,9 @@ async function main() {
   }
 
   const openrouter = createOpenRouter({ apiKey });
-  const generate = async (useFreeRouter: boolean) => {
-    const maxOutputTokens = useFreeRouter ? 8192 : 4096;
+  const generate = async (maxOutputTokens: number, timeoutMs: number) => {
     const reviewer = new ToolLoopAgent({
-      model: openrouter.chat(useFreeRouter ? "openrouter/free" : "nvidia/nemotron-3.5-super-vl:free", {
-        reasoning: { effort: "none" },
+      model: openrouter.chat("openrouter/free", {
         provider: { require_parameters: true, max_price: { prompt: 0, completion: 0, request: 0 } },
       }),
       instructions,
@@ -124,32 +122,21 @@ async function main() {
 
     const { output, finalStep } = await reviewer.generate({
       prompt: "Review this git diff:\n\n" + diff,
-      abortSignal: AbortSignal.timeout(useFreeRouter ? 120_000 : 90_000),
-      onStepEnd: ({ response, finishReason, usage }) => {
+      abortSignal: AbortSignal.timeout(timeoutMs),
+      onStepEnd: ({ response, finishReason }) => {
         const model = /^[\w./:-]+$/.test(response.modelId) ? response.modelId : "unknown";
-        process.stderr.write(
-          `Review model=${model} finish=${finishReason} outputTokens=${usage.outputTokens ?? "unknown"} ` +
-            `reasoningTokens=${usage.outputTokenDetails.reasoningTokens ?? "unknown"} outputLimit=${maxOutputTokens}\n`,
-        );
+        process.stderr.write(`Review model=${model} finish=${finishReason} outputLimit=${maxOutputTokens}\n`);
       },
     });
-    return { review: reviewSchema.parse(output), finalStep };
+    return { output, finalStep };
   };
 
-  const { review, finalStep } = await generate(false).catch((error: unknown) => {
-    const providerUnavailable = APICallError.isInstance(error) && error.isRetryable;
-    const timedOut = error instanceof Error && error.name === "TimeoutError";
-    if (
-      !providerUnavailable &&
-      !timedOut &&
-      !(error instanceof z.ZodError) &&
-      !NoObjectGeneratedError.isInstance(error) &&
-      !NoOutputGeneratedError.isInstance(error)
-    )
-      throw error;
+  const { output, finalStep } = await generate(4096, 60_000).catch((error: unknown) => {
+    if (!NoObjectGeneratedError.isInstance(error) && !NoOutputGeneratedError.isInstance(error)) throw error;
     process.stderr.write(`Ponawiam review po błędzie odpowiedzi (${error.name}).\n`);
-    return generate(true);
+    return generate(8192, 90_000);
   });
+  const review = reviewSchema.parse(output);
   const usage = finalStep.providerMetadata?.openrouter.usage;
   const costUsd = typeof usage === "object" && usage !== null && "cost" in usage ? usage.cost : null;
   process.stdout.write(JSON.stringify({ model: finalStep.response.modelId, costUsd, ...review }, null, 2) + "\n");
